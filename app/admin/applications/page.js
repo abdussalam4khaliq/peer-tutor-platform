@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getMaxCoursesForRole } from "@/lib/config";
 import { sanitizeHtml } from "@/lib/sanitize";
 import ActionButton from "@/components/action-button";
@@ -95,7 +96,7 @@ export default async function AdminApplicationsPage() {
       { onConflict: "course_id" }
     );
 
-    await supabase.rpc("notify", {
+    await createAdminClient().rpc("notify", {
       p_profile_id: app.tutor_id,
       p_type: "tutor_application",
       p_title: "Application approved!",
@@ -130,7 +131,7 @@ export default async function AdminApplicationsPage() {
 
     await supabase.from("profiles").update({ tutor_status: "rejected" }).eq("id", app.tutor_id);
 
-    await supabase.rpc("notify", {
+    await createAdminClient().rpc("notify", {
       p_profile_id: app.tutor_id,
       p_type: "tutor_application",
       p_title: "Application not approved",
