@@ -17,6 +17,7 @@ function buildNav(profile) {
     label: "Student",
     items: [
       { href: "/courses", label: "Courses" },
+      { href: "/notes", label: "School notes" },
       { href: "/progress", label: "My progress" },
       {
         label: "Compete",
