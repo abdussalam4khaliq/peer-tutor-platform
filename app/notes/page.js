@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import AppHeader from "@/components/app-header";
 import NewCourseForm from "./new-course-form";
 import AutoRefresh from "./auto-refresh";
+import { formatDate } from "@/lib/format";
 import { STATUS_LABEL, STATUS_BADGE, isBusy } from "./status";
 
 export const metadata = { title: "School notes | Coursemate" };
@@ -40,6 +41,7 @@ export default async function NotesPage() {
         .from("note_sources")
         .select("id, school_course_id, kind, status, error, created_at")
         .eq("uploader_id", user.id)
+        .neq("status", "deleted")
         .order("created_at", { ascending: false })
         .limit(10),
     ]);
@@ -49,7 +51,11 @@ export default async function NotesPage() {
     topicCounts.set(t.school_course_id, (topicCounts.get(t.school_course_id) || 0) + 1);
   }
   const courseById = new Map((courses || []).map((c) => [c.id, c]));
-  const isPremium = profile.premium_until && new Date(profile.premium_until) > new Date();
+  const now = new Date();
+  const isPaid = Boolean(profile.paid_until && new Date(profile.paid_until) > now);
+  const hasEarned = Boolean(profile.premium_until && new Date(profile.premium_until) > now);
+  const isPremium = isPaid || hasEarned;
+  const premiumEnds = [profile.paid_until, profile.premium_until].filter(Boolean).sort().pop();
   const busy = (uploads || []).some((u) => isBusy(u.status));
 
   return (
@@ -63,15 +69,23 @@ export default async function NotesPage() {
         or a PDF of your lecture notes and they are merged into one set of notes per course.
       </p>
 
-      <div className="card" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
-        <span className={`badge ${isPremium ? "badge-green" : "badge-grey"}`}>{isPremium ? "Premium" : "Free plan"}</span>
-        <span style={{ fontSize: 14 }}>
-          {remaining ?? 0} upload{remaining === 1 ? "" : "s"} left this month
-        </span>
-        {isPremium && (
-          <span style={{ fontSize: 14, color: "var(--ink-600)" }}>
-            Premium until {new Date(profile.premium_until).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
+      <div className="card">
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+          <span className={`badge ${isPremium ? "badge-green" : "badge-grey"}`}>
+            {isPaid ? "Premium" : hasEarned ? "Premium (earned)" : "Free plan"}
           </span>
+          <span style={{ fontSize: 14 }}>
+            {remaining ?? 0} upload{remaining === 1 ? "" : "s"} left this month
+          </span>
+          {isPremium && (
+            <span style={{ fontSize: 14, color: "var(--ink-600)" }}>Premium until {formatDate(premiumEnds)}</span>
+          )}
+        </div>
+        {!isPaid && (
+          <p style={{ fontSize: 13, color: "var(--ink-600)", margin: "10px 0 0" }}>
+            Each upload that adds something new earns premium days. Earned days unlock premium features, but your
+            monthly upload limit only grows with a paid plan.
+          </p>
         )}
       </div>
 
@@ -116,7 +130,7 @@ export default async function NotesPage() {
             </p>
             <p style={{ fontSize: 14, color: "var(--ink-600)", margin: 0 }}>
               {u.kind === "pdf" ? "PDF" : "Photo"} ·{" "}
-              {new Date(u.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}
+              {formatDate(u.created_at)}
             </p>
             {u.status === "failed" && u.error && (
               <p style={{ fontSize: 14, color: "red", margin: "4px 0 0" }}>{u.error}</p>

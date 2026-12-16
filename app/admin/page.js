@@ -19,7 +19,8 @@ export default async function AdminPage() {
     redirect("/dashboard");
   }
  
-  const [{ count: pendingApps }, { count: openReports }, { count: openBugs }, { count: pendingWithdrawals }, { data: flaggedTopics }, { count: pendingStructure }, { count: pendingCourseReqs }, { count: missedQuotas }] = await Promise.all([
+  const [{ count: openNoteReports }, { count: pendingApps }, { count: openReports }, { count: openBugs }, { count: pendingWithdrawals }, { data: flaggedTopics }, { count: pendingStructure }, { count: pendingCourseReqs }, { count: missedQuotas }] = await Promise.all([
+    supabase.from("content_reports").select("id", { count: "exact", head: true }).eq("status", "open"),
     supabase.from("tutor_applications").select("id", { count: "exact", head: true }).eq("status", "pending"),
     supabase.from("reports").select("id", { count: "exact", head: true }).eq("status", "open"),
     supabase.from("bug_reports").select("id", { count: "exact", head: true }).neq("status", "resolved"),
@@ -121,6 +122,21 @@ export default async function AdminPage() {
           <p>Topics with consistently low ratings, surfaced automatically.</p>
         </a>
         
+        <a href="/admin/note-reports" className="card admin-link-card">
+          <div className="admin-link-card__top">
+            <strong>School notes moderation</strong>
+            {openNoteReports > 0 && <span className="badge badge-amber">{openNoteReports} open</span>}
+          </div>
+          <p>Reports on school notes, hide or rebuild topics, merge duplicates, background jobs.</p>
+        </a>
+
+        <a href="/admin/ai-usage" className="card admin-link-card">
+          <div className="admin-link-card__top">
+            <strong>AI usage</strong>
+          </div>
+          <p>Tokens and cost of reading and merging uploaded notes.</p>
+        </a>
+
         <a href="/admin/reports" className="card admin-link-card">
           <div className="admin-link-card__top">
             <strong>Account reports</strong>

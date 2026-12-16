@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-const COURSE_URL = /\/courses\/[0-9a-f-]{36}\/?$/i;
+const COURSE_URL = /\/(?:courses|notes)\/[0-9a-f-]{36}\/?$/i;
 
 // Reads the saved course pages from this device and lists them by title.
 export default function OfflineCourses() {
@@ -26,7 +26,8 @@ export default function OfflineCourses() {
             const res = await cache.match(request);
             const html = res ? await res.text() : "";
             const title = new DOMParser().parseFromString(html, "text/html").querySelector("h1")?.textContent?.trim();
-            found.push({ href: new URL(request.url).pathname, title: title || "Saved course" });
+            const href = new URL(request.url).pathname;
+            found.push({ href, title: title || "Saved course", notes: href.startsWith("/notes/") });
           }
         }
       } catch {
@@ -58,7 +59,7 @@ export default function OfflineCourses() {
       <h2 style={{ marginTop: 0 }}>Saved courses</h2>
       {courses.map((c) => (
         <a key={c.href} className="list-row" href={c.href}>
-          <span><strong>{c.title}</strong><small>Saved on this device</small></span>
+          <span><strong>{c.title}</strong><small>{c.notes ? "School notes · saved on this device" : "Saved on this device"}</small></span>
           <span className="badge badge-green">Read offline</span>
         </a>
       ))}

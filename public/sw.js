@@ -1,7 +1,7 @@
 // Coursemate service worker
 //
-// 1. Offline reading: course pages you open are saved on this device, so you can
-//    review the notes with no connection. Only /courses/<id> pages are saved.
+// 1. Offline reading: course pages and school notes pages you open are saved on this device,
+//    so you can review the notes with no connection. Only /courses/<id> and /notes/<id> pages are saved.
 //    Quizzes, tests, payments, the forum and tutor/admin pages are never cached.
 // 2. Static files (scripts, styles, fonts) are cached so saved pages still run offline.
 // 3. Web push notifications (below).
@@ -13,7 +13,7 @@ const STATIC_CACHE = `coursemate-static-${VERSION}`;
 const PAGE_CACHE = `coursemate-pages-${VERSION}`;
 const OFFLINE_PATH = "/offline";
 
-const COURSE_PAGE = /^\/courses\/[0-9a-f-]{36}\/?$/i;
+const COURSE_PAGE = /^\/(?:courses|notes)\/[0-9a-f-]{36}\/?$/i;
 const NETWORK_TIMEOUT_MS = 5000; // a slow connection falls back to the saved copy
 const MAX_PAGES = 30;
 const MAX_STATIC = 300;

@@ -1,4 +1,5 @@
-// process-note: turns uploaded lecture notes (photos / PDFs) into school-level study notes.
+// process-note: turns uploaded lecture notes (photos / PDFs) into school-level study notes,
+// and runs the maintenance jobs on those notes (rebuild a topic, reorder a course, fill outlines).
 //
 // Called every minute by pg_cron (public.kick_note_worker) when uploads are waiting.
 // Auth: the caller must send the x-worker-secret header. Deploy with JWT verification OFF,
@@ -42,6 +43,7 @@ const PRICES: Record<string, { in: number; out: number }> = {
 const BUCKET = "note-uploads";
 const MAX_TOPICS_PER_UPLOAD = 12;
 const MAX_ATTEMPTS = 3;
+const REBUILD_CHUNK = 8; // contributions combined per Claude call when rebuilding a topic
 const TIME_BUDGET_MS = 70_000; // stop picking up new uploads after this
 
 // Same allowlist as lib/sanitize.js in the Next.js app, so stored notes render the same way.
@@ -389,6 +391,17 @@ async function processSource(db: any, src: any) {
     })
     .eq("id", src.id);
 
+  // New topics were added at the end: ask for a tidy-up of the order (deduplicated in SQL).
+  if (created > 0) {
+    const { error: queueError } = await db.rpc("enqueue_note_job", {
+      p_kind: "reorder_course",
+      p_course: src.school_course_id,
+      p_topic: null,
+      p_by: null,
+    });
+    if (queueError) console.error("enqueue reorder failed", queueError.message);
+  }
+
   const link = `/notes/${src.school_course_id}`;
   if (addedAny) {
     const { data: reward } = await db.rpc("award_note_upload", { p_source: src.id });
@@ -419,7 +432,192 @@ async function processSource(db: any, src: any) {
 }
 
 // ---------------------------------------------------------------------------
-// Queue loop
+// Maintenance jobs
+// ---------------------------------------------------------------------------
+
+function consolidatePrompt(title: string, currentBody: string | null, parts: string[]) {
+  return (
+    `Topic: ${title}\n\n` +
+    (currentBody ? `<current_note>\n${currentBody}\n</current_note>\n\n` : "") +
+    parts.map((p, i) => `<upload_${i + 1}>\n${p}\n</upload_${i + 1}>`).join("\n") +
+    "\n\n" +
+    "Combine everything above into ONE clear study note on this topic. Keep every distinct fact, definition, formula and example, " +
+    "remove repetition, and put the material in a logical teaching order. Respond with JSON:\n" +
+    '{"html": string, "objectives": string[], "subtopics": string[]}\n' +
+    "- html: allowed tags p, h3, ul, ol, li, strong, em, table, thead, tbody, tr, th, td, blockquote, code.\n" +
+    "- objectives: 3 to 6 learning objectives, each one sentence starting with an action verb.\n" +
+    "- subtopics: the main ideas covered, as short phrases (at most 12)."
+  );
+}
+
+function outlinePrompt(title: string, html: string) {
+  return (
+    `Topic: ${title}\n\n<note>\n${html}\n</note>\n\n` +
+    "Write the outline for this note. Respond with JSON:\n" +
+    '{"objectives": string[], "subtopics": string[]}\n' +
+    "- objectives: 3 to 5 learning objectives, each one sentence starting with an action verb (Define, Explain, Calculate...).\n" +
+    "- subtopics: the main ideas the note covers, as short phrases (at most 10)."
+  );
+}
+
+async function rebuildTopic(db: any, job: any) {
+  const actor = { id: null, uploader_id: job.created_by ?? null };
+  const { data: topic } = await db
+    .from("school_topics")
+    .select("id, title, summary")
+    .eq("id", job.school_topic_id)
+    .maybeSingle();
+  if (!topic) return; // already merged or removed
+
+  const { data: contributions } = await db
+    .from("note_contributions")
+    .select("id, content")
+    .eq("school_topic_id", topic.id)
+    .eq("hidden", false)
+    .order("created_at", { ascending: true });
+
+  // nothing left that is allowed to show: the topic goes away
+  if (!contributions?.length) {
+    await db.from("school_topics").delete().eq("id", topic.id);
+    return;
+  }
+
+  let body: string | null = null;
+  let objectives: string[] = [];
+  let subtopics: string[] = [];
+
+  if (contributions.length === 1) {
+    body = clean(contributions[0].content);
+    const outline = await callClaude({
+      model: MERGE_MODEL,
+      system: MERGE_SYSTEM,
+      maxTokens: 2000,
+      content: [{ type: "text", text: outlinePrompt(topic.title, body!) }],
+    });
+    await logUsage(db, actor, "note_compile", MERGE_MODEL, "merge", outline.usage);
+    const parsed = parseJson(outline.text);
+    objectives = toList(parsed?.objectives, 6);
+    subtopics = toList(parsed?.subtopics, 12);
+  } else {
+    for (let i = 0; i < contributions.length; i += REBUILD_CHUNK) {
+      const parts = contributions.slice(i, i + REBUILD_CHUNK).map((c: any) => c.content);
+      const res = await callClaude({
+        model: MERGE_MODEL,
+        system: MERGE_SYSTEM,
+        maxTokens: 16000,
+        content: [{ type: "text", text: consolidatePrompt(topic.title, body, parts) }],
+      });
+      await logUsage(db, actor, "topic_match", MERGE_MODEL, "merge", res.usage);
+      const out = parseJson(res.text);
+      const html = clean(out?.html);
+      if (!html) throw new Error("Rebuilding the topic returned no note");
+      body = html;
+      objectives = toList(out.objectives, 6);
+      subtopics = toList(out.subtopics, 12);
+    }
+  }
+
+  if (!body) throw new Error("Rebuilding the topic produced an empty note");
+
+  await db
+    .from("school_topics")
+    .update({
+      body,
+      learning_objectives: objectives,
+      subtopics,
+      embedding: await embed(`${topic.title}. ${topic.summary ?? ""}`),
+      contribution_count: contributions.length,
+      dirty: false,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", topic.id);
+}
+
+async function backfillOutline(db: any, job: any) {
+  const actor = { id: null, uploader_id: job.created_by ?? null };
+  const { data: topic } = await db
+    .from("school_topics")
+    .select("id, title, body, learning_objectives")
+    .eq("id", job.school_topic_id)
+    .maybeSingle();
+  if (!topic) return;
+  if (toList(topic.learning_objectives, 6).length > 0) return; // someone already filled it in
+
+  const res = await callClaude({
+    model: MERGE_MODEL,
+    system: MERGE_SYSTEM,
+    maxTokens: 2000,
+    content: [{ type: "text", text: outlinePrompt(topic.title, topic.body) }],
+  });
+  await logUsage(db, actor, "note_compile", MERGE_MODEL, "merge", res.usage);
+
+  const parsed = parseJson(res.text);
+  const objectives = toList(parsed?.objectives, 6);
+  const subtopics = toList(parsed?.subtopics, 12);
+  if (objectives.length === 0 && subtopics.length === 0) throw new Error("Outline came back empty");
+
+  await db
+    .from("school_topics")
+    .update({ learning_objectives: objectives, subtopics })
+    .eq("id", topic.id);
+}
+
+async function reorderCourse(db: any, job: any) {
+  const actor = { id: null, uploader_id: job.created_by ?? null };
+  const [{ data: course }, { data: topics }] = await Promise.all([
+    db.from("school_courses").select("code, title").eq("id", job.school_course_id).maybeSingle(),
+    db
+      .from("school_topics")
+      .select("id, title, summary")
+      .eq("school_course_id", job.school_course_id)
+      .eq("hidden", false)
+      .order("order_index", { ascending: true }),
+  ]);
+  if (!course || !topics || topics.length < 3) return;
+
+  const listing = topics
+    .map((t: any, i: number) => `${i + 1}. [${t.id}] ${t.title}${t.summary ? ` - ${t.summary}` : ""}`)
+    .join("\n");
+
+  const res = await callClaude({
+    model: MERGE_MODEL,
+    system: MERGE_SYSTEM,
+    maxTokens: 2000,
+    content: [
+      {
+        type: "text",
+        text:
+          `Course: ${course.code} - ${course.title}\n\nThese are the topics in their current order:\n${listing}\n\n` +
+          "Put them in the order a lecturer would teach them: foundations first, then topics that build on them. " +
+          "Only move a topic when it clearly belongs elsewhere, otherwise keep the current order. " +
+          'Respond with JSON: {"order": [topic ids]} containing every id exactly once.',
+      },
+    ],
+  });
+  await logUsage(db, actor, "note_compile", MERGE_MODEL, "merge", res.usage);
+
+  const parsed = parseJson(res.text);
+  const known = new Set<string>(topics.map((t: any) => t.id));
+  const ordered: string[] = [];
+  for (const id of Array.isArray(parsed?.order) ? parsed.order : []) {
+    if (known.has(id) && !ordered.includes(id)) ordered.push(id);
+  }
+  for (const t of topics) if (!ordered.includes(t.id)) ordered.push(t.id); // never lose a topic
+
+  for (let i = 0; i < ordered.length; i++) {
+    await db.from("school_topics").update({ order_index: i }).eq("id", ordered[i]);
+  }
+}
+
+async function processJob(db: any, job: any) {
+  if (job.kind === "rebuild_topic") return rebuildTopic(db, job);
+  if (job.kind === "backfill_outline") return backfillOutline(db, job);
+  if (job.kind === "reorder_course") return reorderCourse(db, job);
+  throw new PermanentError(`Unknown job type: ${job.kind}`);
+}
+
+// ---------------------------------------------------------------------------
+// Queue loop: maintenance jobs first, then uploads
 // ---------------------------------------------------------------------------
 
 async function runQueue() {
@@ -428,7 +626,38 @@ async function runQueue() {
   });
   const started = Date.now();
 
-  for (let i = 0; i < 5 && Date.now() - started < TIME_BUDGET_MS; i++) {
+  for (let i = 0; i < 12 && Date.now() - started < TIME_BUDGET_MS; i++) {
+    // 1. a maintenance job, if one is waiting
+    const { data: jobData, error: jobClaimError } = await db.rpc("claim_note_job");
+    if (jobClaimError) {
+      console.error("claim_note_job failed", jobClaimError.message);
+      break;
+    }
+    const job = Array.isArray(jobData) ? jobData[0] : jobData;
+    if (job) {
+      try {
+        await processJob(db, job);
+        await db
+          .from("note_jobs")
+          .update({ status: "done", error: null, processed_at: new Date().toISOString() })
+          .eq("id", job.id);
+      } catch (err: any) {
+        const message = String(err?.message ?? err).slice(0, 500);
+        console.error(`job ${job.id} (${job.kind}) failed:`, message);
+        const giveUp = err instanceof PermanentError || job.attempts >= MAX_ATTEMPTS;
+        await db
+          .from("note_jobs")
+          .update(
+            giveUp
+              ? { status: "failed", error: message, processed_at: new Date().toISOString() }
+              : { status: "pending", error: message },
+          )
+          .eq("id", job.id);
+      }
+      continue;
+    }
+
+    // 2. otherwise the next upload
     const { data, error } = await db.rpc("claim_note_source");
     if (error) {
       console.error("claim_note_source failed", error.message);

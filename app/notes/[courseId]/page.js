@@ -5,7 +5,10 @@ import CourseReader from "@/components/course-reader";
 import TopicOutline from "@/components/topic-outline";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { formatDate } from "@/lib/format";
+import OfflineStatus from "@/components/offline-status";
 import UploadForm from "./upload-form";
+import TopicRating from "./topic-rating";
+import DeleteUploadButton from "./delete-upload-button";
 import ReportButton from "./report-button";
 import AutoRefresh from "../auto-refresh";
 import { STATUS_LABEL, STATUS_BADGE, isBusy } from "../status";
@@ -32,7 +35,7 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
     .maybeSingle();
   if (!course) notFound();
 
-  const [{ data: topics }, { data: contributions }, { data: uploads }, { data: remaining }] = await Promise.all([
+  const [{ data: topics }, { data: contributions }, { data: uploads }, { data: remaining }, { data: ratings }] = await Promise.all([
     supabase
       .from("school_topics")
       .select("id, title, body, learning_objectives, subtopics, contribution_count, updated_at")
@@ -44,10 +47,13 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
       .select("id, kind, status, error, created_at")
       .eq("school_course_id", course.id)
       .eq("uploader_id", user.id)
+      .neq("status", "deleted")
       .order("created_at", { ascending: false })
       .limit(10),
     supabase.rpc("my_uploads_remaining"),
+    supabase.rpc("school_topic_rating_summary", { p_course: course.id }),
   ]);
+  const ratingByTopic = new Map((ratings || []).map((r) => [r.topic_id, r]));
 
   const topicList = topics || [];
   const contributorCount = new Set((contributions || []).map((c) => c.contributor_id)).size;
@@ -74,7 +80,15 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
           Built from {topic.contribution_count} upload{topic.contribution_count === 1 ? "" : "s"} · updated{" "}
           {formatDate(topic.updated_at)}
         </p>
-        <ReportButton topicId={topic.id} />
+        <TopicRating
+          topicId={topic.id}
+          avgRating={Number(ratingByTopic.get(topic.id)?.avg_rating || 0)}
+          ratingCount={Number(ratingByTopic.get(topic.id)?.rating_count || 0)}
+          myRating={ratingByTopic.get(topic.id)?.my_rating || null}
+        />
+        <div style={{ marginTop: 12 }}>
+          <ReportButton topicId={topic.id} />
+        </div>
       </article>
     ),
   }));
@@ -97,6 +111,7 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
       <p>
         <a href="#add-notes">Add your notes ↓</a>
       </p>
+      <OfflineStatus />
 
       {topicList.length === 0 ? (
         <div className="card">
@@ -124,6 +139,11 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
                 </p>
                 {u.status === "failed" && u.error && (
                   <p style={{ fontSize: 14, color: "red", margin: "4px 0 0" }}>{u.error}</p>
+                )}
+                {u.status !== "processing" && (
+                  <div style={{ marginTop: 8 }}>
+                    <DeleteUploadButton sourceId={u.id} />
+                  </div>
                 )}
               </div>
             ))}
