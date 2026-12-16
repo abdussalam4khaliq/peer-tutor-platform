@@ -75,23 +75,30 @@ export default async function NotesPage() {
         )}
       </div>
 
-      <h2>Courses</h2>
+      <h2>Courses at your school</h2>
       {(!courses || courses.length === 0) && <p>No courses yet at your school. Add the first one below.</p>}
-      {(courses || []).map((c) => {
-        const n = topicCounts.get(c.id) || 0;
-        return (
-          <a key={c.id} href={`/notes/${c.id}`} className="card" style={{ display: "block", textDecoration: "none", color: "inherit" }}>
-            <p style={{ margin: 0 }}>
+
+      <ul style={{ listStyle: "none", padding: 0 }}>
+        {(courses || []).map((c) => {
+          const n = topicCounts.get(c.id) || 0;
+          return (
+            <li key={c.id} className="card">
               <strong>
                 {c.code} — {c.title}
-              </strong>{" "}
-              <span className={`badge ${n > 0 ? "badge-green" : "badge-grey"}`}>
-                {n > 0 ? `${n} topic${n === 1 ? "" : "s"}` : "No notes yet"}
-              </span>
-            </p>
-          </a>
-        );
-      })}
+              </strong>
+              <div style={{ fontSize: 14, color: "var(--ink-600)", margin: "4px 0 10px" }}>
+                {n > 0 ? `${n} topic${n === 1 ? "" : "s"} of notes from your schoolmates` : "No notes yet"}
+              </div>
+              <div className="action-row" style={{ alignItems: "center" }}>
+                <span className={`badge ${n > 0 ? "badge-green" : "badge-grey"}`}>
+                  {n > 0 ? "Notes available" : "Be the first to add notes"}
+                </span>
+                <a href={`/notes/${c.id}`}>{n > 0 ? "Open notes →" : "Add notes →"}</a>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
 
       <h2>Add a course</h2>
       <p className="lede-sm">Can&apos;t find your course? Add it with the code your school uses.</p>

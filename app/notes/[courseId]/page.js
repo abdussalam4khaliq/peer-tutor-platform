@@ -1,14 +1,19 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import AppHeader from "@/components/app-header";
+import CourseReader from "@/components/course-reader";
+import TopicOutline from "@/components/topic-outline";
 import { sanitizeHtml } from "@/lib/sanitize";
+import { formatDate } from "@/lib/format";
 import UploadForm from "./upload-form";
 import ReportButton from "./report-button";
 import AutoRefresh from "../auto-refresh";
 import { STATUS_LABEL, STATUS_BADGE, isBusy } from "../status";
 
-export default async function SchoolCourseNotesPage({ params }) {
+export default async function SchoolCourseNotesPage({ params, searchParams }) {
+  // Next 15+/16: params and searchParams are promises
   const { courseId } = await params;
+  const query = (await searchParams) || {};
   const supabase = await createClient();
 
   const {
@@ -27,12 +32,13 @@ export default async function SchoolCourseNotesPage({ params }) {
     .maybeSingle();
   if (!course) notFound();
 
-  const [{ data: topics }, { data: uploads }, { data: remaining }] = await Promise.all([
+  const [{ data: topics }, { data: contributions }, { data: uploads }, { data: remaining }] = await Promise.all([
     supabase
       .from("school_topics")
-      .select("id, title, summary, body, contribution_count, updated_at")
+      .select("id, title, body, learning_objectives, subtopics, contribution_count, updated_at")
       .eq("school_course_id", course.id)
       .order("order_index", { ascending: true }),
+    supabase.from("note_contributions").select("contributor_id").eq("school_course_id", course.id),
     supabase
       .from("note_sources")
       .select("id, kind, status, error, created_at")
@@ -43,72 +49,87 @@ export default async function SchoolCourseNotesPage({ params }) {
     supabase.rpc("my_uploads_remaining"),
   ]);
 
-  const busy = (uploads || []).some((u) => isBusy(u.status));
   const topicList = topics || [];
+  const contributorCount = new Set((contributions || []).map((c) => c.contributor_id)).size;
+  const busy = (uploads || []).some((u) => isBusy(u.status));
+
+  // Which topic to open on: ?topic=<id> if given, otherwise the first.
+  let initialIndex = 0;
+  if (query.topic) {
+    const i = topicList.findIndex((t) => t.id === query.topic);
+    if (i >= 0) initialIndex = i;
+  }
+
+  const panels = topicList.map((topic) => ({
+    id: topic.id,
+    title: topic.title,
+    locked: false,
+    passed: false,
+    node: (
+      <article className="card reader__topic">
+        <h2 style={{ marginTop: 0 }}>{topic.title}</h2>
+        <TopicOutline objectives={topic.learning_objectives} subtopics={topic.subtopics} />
+        <div className="prose" dangerouslySetInnerHTML={{ __html: sanitizeHtml(topic.body) }} />
+        <p style={{ fontSize: 13, color: "var(--ink-600)", margin: "16px 0 8px" }}>
+          Built from {topic.contribution_count} upload{topic.contribution_count === 1 ? "" : "s"} · updated{" "}
+          {formatDate(topic.updated_at)}
+        </p>
+        <ReportButton topicId={topic.id} />
+      </article>
+    ),
+  }));
 
   return (
-    <main className="app-container">
+    <main className="app-container app-container--wide">
       <AppHeader profile={profile} />
       <AutoRefresh active={busy} />
 
-      <p style={{ margin: "0 0 4px" }}>
-        <a href="/notes">← All courses</a>
+      <p>
+        <a href="/notes">← Back to school notes</a>
       </p>
       <h1>
         {course.code} — {course.title}
       </h1>
+      <p style={{ color: "var(--ink-600)" }}>
+        Notes built from uploads by students at your school
+        {contributorCount > 0 ? ` · ${contributorCount} contributor${contributorCount === 1 ? "" : "s"}` : ""}
+      </p>
+      <p>
+        <a href="#add-notes">Add your notes ↓</a>
+      </p>
 
-      <h2>Add your notes</h2>
-      <UploadForm courseId={course.id} remaining={remaining ?? 0} />
-
-      {(uploads || []).length > 0 && (
-        <>
-          <h3>Your uploads for this course</h3>
-          {uploads.map((u) => (
-            <div key={u.id} className="card">
-              <p style={{ margin: 0 }}>
-                {u.kind === "pdf" ? "PDF" : "Photo"} ·{" "}
-                {new Date(u.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}{" "}
-                <span className={`badge ${STATUS_BADGE[u.status]}`}>{STATUS_LABEL[u.status]}</span>
-              </p>
-              {u.status === "failed" && u.error && (
-                <p style={{ fontSize: 14, color: "red", margin: "4px 0 0" }}>{u.error}</p>
-              )}
-            </div>
-          ))}
-        </>
-      )}
-
-      <h2>Notes for this course</h2>
-      {topicList.length === 0 && (
-        <p>No notes yet. Upload yours and they will appear here, usually within a couple of minutes.</p>
-      )}
-
-      {topicList.length > 1 && (
-        <nav className="card" aria-label="Topics in this course">
-          <p style={{ margin: "0 0 6px", fontWeight: 600 }}>Topics</p>
-          <ol style={{ margin: 0, paddingLeft: 20 }}>
-            {topicList.map((t) => (
-              <li key={t.id}>
-                <a href={`#topic-${t.id}`}>{t.title}</a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-      )}
-
-      {topicList.map((t) => (
-        <article key={t.id} id={`topic-${t.id}`} className="card">
-          <h2 style={{ marginTop: 0 }}>{t.title}</h2>
-          {t.summary && <p className="lede-sm">{t.summary}</p>}
-          <div className="prose" dangerouslySetInnerHTML={{ __html: sanitizeHtml(t.body) }} />
-          <p style={{ fontSize: 13, color: "var(--ink-600)", margin: "12px 0 8px" }}>
-            Built from {t.contribution_count} upload{t.contribution_count === 1 ? "" : "s"} · updated{" "}
-            {new Date(t.updated_at).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}
+      {topicList.length === 0 ? (
+        <div className="card">
+          <p style={{ margin: 0 }}>
+            No notes for this course yet. Be the first: add photos or a PDF of your notes below, and they will appear
+            here within a couple of minutes.
           </p>
-          <ReportButton topicId={t.id} />
-        </article>
-      ))}
+        </div>
+      ) : (
+        <CourseReader topics={panels} initialIndex={initialIndex} passedCount={0} testCount={0} />
+      )}
+
+      <section id="add-notes" style={{ marginTop: 32 }}>
+        <h2>Add your notes</h2>
+        <UploadForm courseId={course.id} remaining={remaining ?? 0} />
+
+        {(uploads || []).length > 0 && (
+          <>
+            <h3>Your uploads for this course</h3>
+            {uploads.map((u) => (
+              <div key={u.id} className="card">
+                <p style={{ margin: 0 }}>
+                  {u.kind === "pdf" ? "PDF" : "Photo"} · {formatDate(u.created_at)}{" "}
+                  <span className={`badge ${STATUS_BADGE[u.status]}`}>{STATUS_LABEL[u.status]}</span>
+                </p>
+                {u.status === "failed" && u.error && (
+                  <p style={{ fontSize: 14, color: "red", margin: "4px 0 0" }}>{u.error}</p>
+                )}
+              </div>
+            ))}
+          </>
+        )}
+      </section>
     </main>
   );
 }
