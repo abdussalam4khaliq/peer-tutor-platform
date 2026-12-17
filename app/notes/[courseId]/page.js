@@ -56,6 +56,33 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
   const ratingByTopic = new Map((ratings || []).map((r) => [r.topic_id, r]));
 
   const topicList = topics || [];
+
+  // premium (paid or earned) unlocks retakes and the personal review
+  const now = new Date();
+  const isPremium =
+    Boolean(profile.premium_until && new Date(profile.premium_until) > now) ||
+    Boolean(profile.paid_until && new Date(profile.paid_until) > now) ||
+    profile.role === "admin" ||
+    profile.role === "super_admin";
+
+  // this student's finished tests for these topics, newest first
+  let attemptRows = [];
+  if (topicList.length > 0) {
+    const { data: found } = await supabase
+      .from("school_test_attempts")
+      .select("school_topic_id, passed, score_percent, submitted_at")
+      .eq("profile_id", user.id)
+      .eq("status", "submitted")
+      .in("school_topic_id", topicList.map((t) => t.id))
+      .order("submitted_at", { ascending: false });
+    attemptRows = found || [];
+  }
+  const lastAttemptByTopic = new Map();
+  const passedTopics = new Set();
+  for (const a of attemptRows) {
+    if (!lastAttemptByTopic.has(a.school_topic_id)) lastAttemptByTopic.set(a.school_topic_id, a);
+    if (a.passed) passedTopics.add(a.school_topic_id);
+  }
   const contributorCount = new Set((contributions || []).map((c) => c.contributor_id)).size;
   const busy = (uploads || []).some((u) => isBusy(u.status));
 
@@ -70,7 +97,7 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
     id: topic.id,
     title: topic.title,
     locked: false,
-    passed: false,
+    passed: passedTopics.has(topic.id),
     node: (
       <article className="card reader__topic">
         <h2 style={{ marginTop: 0 }}>{topic.title}</h2>
@@ -80,6 +107,29 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
           Built from {topic.contribution_count} upload{topic.contribution_count === 1 ? "" : "s"} · updated{" "}
           {formatDate(topic.updated_at)}
         </p>
+        <div className="card" style={{ marginTop: 16 }}>
+          <p style={{ margin: "0 0 6px", fontWeight: 600 }}>Test yourself</p>
+          {lastAttemptByTopic.get(topic.id) ? (
+            <p style={{ margin: "0 0 10px", fontSize: 14 }}>
+              Last attempt: {Number(lastAttemptByTopic.get(topic.id).score_percent)}%{" "}
+              {lastAttemptByTopic.get(topic.id).passed ? "· passed ✓" : "· not passed yet"}
+            </p>
+          ) : (
+            <p style={{ margin: "0 0 10px", fontSize: 14 }}>A short test on this topic. You need 80% to pass.</p>
+          )}
+          <a className="btn btn-sm" href={`/notes/${course.id}/test/${topic.id}`}>
+            {lastAttemptByTopic.get(topic.id)
+              ? isPremium
+                ? "See results or retake →"
+                : "See your results →"
+              : "Take the test →"}
+          </a>
+          {lastAttemptByTopic.get(topic.id) && !isPremium && (
+            <p style={{ fontSize: 13, color: "var(--ink-600)", margin: "10px 0 0" }}>
+              Free accounts get one attempt per topic. Premium lets you retake with fresh questions.
+            </p>
+          )}
+        </div>
         <TopicRating
           topicId={topic.id}
           avgRating={Number(ratingByTopic.get(topic.id)?.avg_rating || 0)}
@@ -121,7 +171,7 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
           </p>
         </div>
       ) : (
-        <CourseReader topics={panels} initialIndex={initialIndex} passedCount={0} testCount={0} />
+        <CourseReader topics={panels} initialIndex={initialIndex} passedCount={passedTopics.size} testCount={topicList.length} />
       )}
 
       <section id="add-notes" style={{ marginTop: 32 }}>
