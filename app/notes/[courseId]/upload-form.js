@@ -44,7 +44,7 @@ async function shrinkImage(file) {
   }
 }
 
-export default function UploadForm({ courseId, remaining }) {
+export default function UploadForm({ courseId, remaining, pdfWeight = 3 }) {
   const router = useRouter();
   const supabase = createClient();
   const inputRef = useRef(null);
@@ -71,9 +71,10 @@ export default function UploadForm({ courseId, remaining }) {
       setFiles([]);
       return;
     }
-    if (picked.length > remaining) {
+    const weight = picked.reduce((n, f) => n + (f.type === "application/pdf" ? pdfWeight : 1), 0);
+    if (weight > remaining) {
       setError(
-        `You can upload ${remaining} more file${remaining === 1 ? "" : "s"} this month, but you picked ${picked.length}.`
+        `That would use ${weight} of your uploads (a PDF counts as ${pdfWeight}), but you have ${remaining} left this month.`
       );
       setFiles([]);
       return;
@@ -158,7 +159,8 @@ export default function UploadForm({ courseId, remaining }) {
       <input id="note-files" ref={inputRef} type="file" accept={ACCEPT} multiple onChange={handlePick} disabled={busy} />
       <p style={{ fontSize: 14, color: "var(--ink-600)", margin: 0 }}>
         JPG, PNG, WEBP or PDF, up to 10 MB each. You have {remaining} upload{remaining === 1 ? "" : "s"} left this
-        month. Use clear, well-lit photos, one page per photo, with the writing in focus.
+        month. A PDF counts as {pdfWeight} uploads and should be about 20 pages or fewer, so photos of single pages
+        are the best value. Use clear, well-lit photos with the writing in focus.
       </p>
 
       {error && <p style={{ color: "red", margin: 0 }}>{error}</p>}

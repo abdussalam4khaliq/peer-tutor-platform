@@ -209,7 +209,8 @@ export default function TestRunner({ topicId, courseId, isPremium, lastAttempt }
           </div>
           {!isPremium && (
             <p style={{ fontSize: 13, color: "var(--ink-600)", margin: "12px 0 0" }}>
-              Free accounts get one attempt per topic. Premium lets you retake tests with fresh questions and get a
+              Free accounts get one attempt per topic.{" "}
+              <a href={`/premium?course=${courseId}`}>Premium</a> lets you retake tests with fresh questions and get a
               personal AI review of your mistakes.
             </p>
           )}

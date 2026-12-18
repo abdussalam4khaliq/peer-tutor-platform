@@ -31,7 +31,7 @@ export default async function NotesPage() {
     );
   }
 
-  const [{ data: school }, { data: courses }, { data: topics }, { data: remaining }, { data: uploads }] =
+  const [{ data: school }, { data: courses }, { data: topics }, { data: remaining }, { data: uploads }, { data: overview }] =
     await Promise.all([
       supabase.from("schools").select("name").eq("id", schoolId).maybeSingle(),
       supabase.from("school_courses").select("id, code, title").eq("school_id", schoolId).order("code"),
@@ -44,7 +44,12 @@ export default async function NotesPage() {
         .neq("status", "deleted")
         .order("created_at", { ascending: false })
         .limit(10),
+      supabase.rpc("my_premium_overview"),
     ]);
+  const passCourseIds = new Set([
+    ...(overview?.owned || []).flatMap((s) => s.courses.map((c) => c.id)),
+    ...(overview?.memberships || []).flatMap((s) => s.courses.map((c) => c.id)),
+  ]);
 
   const topicCounts = new Map();
   for (const t of topics || []) {
@@ -52,7 +57,7 @@ export default async function NotesPage() {
   }
   const courseById = new Map((courses || []).map((c) => [c.id, c]));
   const now = new Date();
-  const isPaid = Boolean(profile.paid_until && new Date(profile.paid_until) > now);
+  const isPaid = Boolean(profile.paid_until && new Date(profile.paid_until) > now) || passCourseIds.size > 0;
   const hasEarned = Boolean(profile.premium_until && new Date(profile.premium_until) > now);
   const isPremium = isPaid || hasEarned;
   const premiumEnds = [profile.paid_until, profile.premium_until].filter(Boolean).sort().pop();
@@ -72,7 +77,13 @@ export default async function NotesPage() {
       <div className="card">
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
           <span className={`badge ${isPremium ? "badge-green" : "badge-grey"}`}>
-            {isPaid ? "Premium" : hasEarned ? "Premium (earned)" : "Free plan"}
+            {passCourseIds.size > 0
+              ? `Premium on ${passCourseIds.size} course${passCourseIds.size === 1 ? "" : "s"}`
+              : isPaid
+                ? "Premium"
+                : hasEarned
+                  ? "Premium (earned)"
+                  : "Free plan"}
           </span>
           <span style={{ fontSize: 14 }}>
             {remaining ?? 0} upload{remaining === 1 ? "" : "s"} left this month
@@ -84,7 +95,7 @@ export default async function NotesPage() {
         {!isPaid && (
           <p style={{ fontSize: 13, color: "var(--ink-600)", margin: "10px 0 0" }}>
             Each upload that adds something new earns premium days. Earned days unlock premium features, but your
-            monthly upload limit only grows with a paid plan.
+            monthly upload limit only grows with a paid plan. <a href="/premium">See premium plans →</a>
           </p>
         )}
       </div>

@@ -57,13 +57,12 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
 
   const topicList = topics || [];
 
-  // premium (paid or earned) unlocks retakes and the personal review
-  const now = new Date();
-  const isPremium =
-    Boolean(profile.premium_until && new Date(profile.premium_until) > now) ||
-    Boolean(profile.paid_until && new Date(profile.paid_until) > now) ||
-    profile.role === "admin" ||
-    profile.role === "super_admin";
+  // premium for THIS course (a paid pass, a group pass, earned days, or admin) unlocks retakes and the AI review
+  const [{ data: premiumHere }, { data: pdfWeight }] = await Promise.all([
+    supabase.rpc("is_premium_for_course", { p_school_course: course.id }),
+    supabase.rpc("upload_weight", { p_kind: "pdf" }),
+  ]);
+  const isPremium = Boolean(premiumHere);
 
   // this student's finished tests for these topics, newest first
   let attemptRows = [];
@@ -126,7 +125,8 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
           </a>
           {lastAttemptByTopic.get(topic.id) && !isPremium && (
             <p style={{ fontSize: 13, color: "var(--ink-600)", margin: "10px 0 0" }}>
-              Free accounts get one attempt per topic. Premium lets you retake with fresh questions.
+              Free accounts get one attempt per topic.{" "}
+              <a href={`/premium?course=${course.id}`}>Get premium</a> to retake with fresh questions.
             </p>
           )}
         </div>
@@ -176,7 +176,7 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
 
       <section id="add-notes" style={{ marginTop: 32 }}>
         <h2>Add your notes</h2>
-        <UploadForm courseId={course.id} remaining={remaining ?? 0} />
+        <UploadForm courseId={course.id} remaining={remaining ?? 0} pdfWeight={Number(pdfWeight) || 3} />
 
         {(uploads || []).length > 0 && (
           <>

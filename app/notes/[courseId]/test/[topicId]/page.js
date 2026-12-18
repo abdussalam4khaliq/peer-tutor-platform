@@ -26,12 +26,8 @@ export default async function SchoolTestPage({ params }) {
     .maybeSingle();
   if (!topic) notFound();
 
-  const now = new Date();
-  const isPremium =
-    Boolean(profile.premium_until && new Date(profile.premium_until) > now) ||
-    Boolean(profile.paid_until && new Date(profile.paid_until) > now) ||
-    profile.role === "admin" ||
-    profile.role === "super_admin";
+  const { data: premiumHere } = await supabase.rpc("is_premium_for_course", { p_school_course: courseId });
+  const isPremium = Boolean(premiumHere);
 
   const { data: lastAttempt } = await supabase
     .from("school_test_attempts")

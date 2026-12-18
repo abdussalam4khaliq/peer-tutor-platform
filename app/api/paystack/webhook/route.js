@@ -31,6 +31,27 @@ export async function POST(request) {
 
   // ---- Money in ------------------------------------------------------------
   if (type === "charge.success") {
+    // Premium passes (references start with PM-) are handled by their own function.
+    if (typeof d.reference === "string" && d.reference.startsWith("PM-")) {
+      const { data: result, error } = await admin.rpc("complete_premium_order", {
+        p_reference: d.reference,
+        p_amount_kobo: d.amount,
+        p_currency: d.currency,
+        p_transaction_id: d.id != null ? String(d.id) : null,
+        p_channel: d.channel ?? null,
+        p_fee_kobo: d.fees ?? null,
+      });
+
+      if (error) {
+        console.error("complete_premium_order failed:", error);
+        return NextResponse.json({ error: "Processing failed" }, { status: 500 });
+      }
+      if (result !== "success" && result !== "already_processed") {
+        console.error(`Premium payment ${d.reference} needs attention: ${result}`);
+      }
+      return NextResponse.json({ received: true, result });
+    }
+
     const { data: result, error } = await admin.rpc("complete_payment", {
       p_reference: d.reference,
       p_amount_kobo: d.amount,
@@ -70,6 +91,25 @@ export async function POST(request) {
       return NextResponse.json({ error: "Verification failed" }, { status: 500 });
     }
 
+    if (reference.startsWith("PM-")) {
+      if (status === "reversed") {
+        const { data: result, error } = await admin.rpc("process_premium_refund", {
+          p_reference: reference,
+          p_note: "Refunded via Paystack",
+        });
+        if (error) {
+          console.error("process_premium_refund failed:", error);
+          return NextResponse.json({ error: "Processing failed" }, { status: 500 });
+        }
+        return NextResponse.json({ received: true, result });
+      }
+      await admin.rpc("flag_premium_order", {
+        p_reference: reference,
+        p_note: `Partial or unconfirmed refund reported by Paystack (transaction status: ${status}). Review it manually.`,
+      });
+      return NextResponse.json({ received: true, result: "flagged" });
+    }
+
     if (status === "reversed") {
       const { data: result, error } = await admin.rpc("process_refund", {
         p_reference: reference,
@@ -91,6 +131,13 @@ export async function POST(request) {
 
   if (type === "refund.failed" || type === "refund.needs-attention") {
     const reference = d.transaction_reference || d.transaction?.reference;
+    if (reference && reference.startsWith("PM-")) {
+      await admin.rpc("flag_premium_order", {
+        p_reference: reference,
+        p_note: `Paystack reported a refund problem (${type}). Check the refund in your Paystack dashboard.`,
+      });
+      return NextResponse.json({ received: true, result: "flagged" });
+    }
     if (reference) {
       await admin.rpc("flag_payment", {
         p_reference: reference,
@@ -103,6 +150,13 @@ export async function POST(request) {
   // ---- Disputes / chargebacks: never automatic, just flag for an admin ------
   if (type === "charge.dispute.create" || type === "charge.dispute.resolve") {
     const reference = d.transaction?.reference || d.transaction_reference;
+    if (reference && reference.startsWith("PM-")) {
+      await admin.rpc("flag_premium_order", {
+        p_reference: reference,
+        p_note: `Dispute event: ${type}${d.status ? ` (${d.status})` : ""}. Handle it in your Paystack dashboard.`,
+      });
+      return NextResponse.json({ received: true, result: "flagged" });
+    }
     if (reference) {
       await admin.rpc("flag_payment", {
         p_reference: reference,

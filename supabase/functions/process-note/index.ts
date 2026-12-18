@@ -13,6 +13,8 @@
 //   CLAUDE_READ_MODEL   model that reads the photos/PDFs        (default claude-sonnet-5-5)
 //   CLAUDE_MERGE_MODEL  cheaper model that merges into a topic  (default claude-haiku-5-5)
 //   CLAUDE_QUESTION_MODEL  model that writes test questions       (default = CLAUDE_READ_MODEL)
+//   CLAUDE_PDF_MODEL    model that reads PDFs (usually typed text)  (default = CLAUDE_MERGE_MODEL, much cheaper)
+//   MAX_READ_INPUT_TOKENS  files bigger than this are refused before any billing (default 60000)
 //   TOPIC_MATCH_THRESHOLD  similarity needed to treat two topics as the same (default 0.80)
 //   READ_PRICE_IN / READ_PRICE_OUT / MERGE_PRICE_IN / MERGE_PRICE_OUT
 //     USD per million tokens, only used to fill the cost column in ai_usage
@@ -31,6 +33,8 @@ const WORKER_SECRET = Deno.env.get("NOTE_WORKER_SECRET");
 const READ_MODEL = Deno.env.get("CLAUDE_READ_MODEL") ?? "claude-sonnet-5-5";
 const MERGE_MODEL = Deno.env.get("CLAUDE_MERGE_MODEL") ?? "claude-haiku-5-5";
 const QUESTION_MODEL = Deno.env.get("CLAUDE_QUESTION_MODEL") ?? READ_MODEL;
+const PDF_MODEL = Deno.env.get("CLAUDE_PDF_MODEL") ?? MERGE_MODEL;
+const MAX_READ_INPUT_TOKENS = Number(Deno.env.get("MAX_READ_INPUT_TOKENS") ?? "60000");
 const MATCH_THRESHOLD = Number(Deno.env.get("TOPIC_MATCH_THRESHOLD") ?? "0.8");
 const PRICES: Record<string, { in: number; out: number }> = {
   read: {
@@ -125,6 +129,36 @@ async function callClaude(opts: {
   };
 }
 
+// Counts the tokens a request would use WITHOUT running it (this call is not billed).
+// Returns null if the count could not be obtained.
+async function countInputTokens(opts: { model: string; system: string; content: any[] }): Promise<number | null> {
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages/count_tokens", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": ANTHROPIC_KEY!,
+        "anthropic-version": "2023-06-01",
+      },
+      body: JSON.stringify({
+        model: opts.model,
+        system: opts.system,
+        messages: [{ role: "user", content: opts.content }],
+      }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!res.ok) {
+      console.error("count_tokens failed", res.status, (await res.text()).slice(0, 200));
+      return null;
+    }
+    const data = await res.json();
+    return typeof data.input_tokens === "number" ? data.input_tokens : null;
+  } catch (err: any) {
+    console.error("count_tokens error", String(err?.message ?? err));
+    return null;
+  }
+}
+
 function parseJson(text: string): any | null {
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
@@ -204,7 +238,9 @@ async function embed(text: string): Promise<string> {
 async function logUsage(db: any, src: any, kind: string, model: string, tier: string, usage: any) {
   const input = usage?.input_tokens ?? 0;
   const output = usage?.output_tokens ?? 0;
-  const cost = (input * PRICES[tier].in + output * PRICES[tier].out) / 1_000_000;
+  // the cheap model is priced with the MERGE_* prices, anything else with the READ_* prices
+  const priceTier = model === MERGE_MODEL ? "merge" : tier === "merge" ? "merge" : "read";
+  const cost = (input * PRICES[priceTier].in + output * PRICES[priceTier].out) / 1_000_000;
   const { error } = await db.from("ai_usage").insert({
     profile_id: src.uploader_id,
     kind,
@@ -249,13 +285,26 @@ async function processSource(db: any, src: any) {
     source: { type: "url", url: signed.signedUrl },
   };
 
+  // PDFs are usually typed text and can be very long, so they go to the cheaper model.
+  const readModel = src.kind === "pdf" ? PDF_MODEL : READ_MODEL;
+  const readContent = [fileBlock, { type: "text", text: readPrompt(course) }];
+
+  // Refuse very long files before paying for them.
+  const estimated = await countInputTokens({ model: readModel, system: READ_SYSTEM, content: readContent });
+  if (estimated !== null && estimated > MAX_READ_INPUT_TOKENS) {
+    throw new PermanentError(
+      `This file is too long to read in one go (about ${Math.round(estimated / 1000)}k tokens). ` +
+        "Please split it into parts of about 20 pages or fewer.",
+    );
+  }
+
   const read = await callClaude({
-    model: READ_MODEL,
+    model: readModel,
     system: READ_SYSTEM,
     maxTokens: 12000,
-    content: [fileBlock, { type: "text", text: readPrompt(course) }],
+    content: readContent,
   });
-  await logUsage(db, src, "note_compile", READ_MODEL, "read", read.usage);
+  await logUsage(db, src, "note_compile", readModel, "read", read.usage);
 
   const parsed = parseJson(read.text);
   if (!parsed) throw new Error("Claude returned something that was not valid JSON");
