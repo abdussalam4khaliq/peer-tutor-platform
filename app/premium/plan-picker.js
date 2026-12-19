@@ -135,7 +135,8 @@ export default function PlanPicker({ plans, courses, initialCourseId }) {
         {busy ? "Opening checkout..." : plan ? `Pay ${naira(plan.price_naira)} with Paystack` : "Pay"}
       </button>
       <p style={{ fontSize: 13, color: "var(--ink-600)" }}>
-        You can pay by card, bank transfer or USSD. Your premium switches on as soon as the payment is confirmed.
+        You can pay by card, bank transfer or USSD. Paystack may add a small processing fee at checkout, so the amount
+        you pay can be a little more than the plan price. Your premium switches on as soon as the payment is confirmed.
       </p>
     </div>
   );

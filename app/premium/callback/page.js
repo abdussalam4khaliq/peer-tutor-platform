@@ -23,7 +23,7 @@ export default async function PremiumCallbackPage({ searchParams }) {
   const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
   if (!profile) redirect("/complete-profile");
 
-  let outcome = "unknown"; // success | pending | failed | unknown
+  let outcome = "unknown"; // success | pending | failed | review | unknown
 
   if (reference && reference.startsWith("PM-")) {
     const admin = createAdminClient();
@@ -43,7 +43,7 @@ export default async function PremiumCallbackPage({ searchParams }) {
           const tx = await verifyTransaction(reference);
 
           if (tx.status === "success") {
-            const { data: result } = await admin.rpc("complete_premium_order", {
+            const { data: result, error: completeError } = await admin.rpc("complete_premium_order", {
               p_reference: reference,
               p_amount_kobo: tx.amount,
               p_currency: tx.currency,
@@ -51,7 +51,16 @@ export default async function PremiumCallbackPage({ searchParams }) {
               p_channel: tx.channel ?? null,
               p_fee_kobo: tx.fees ?? null,
             });
-            outcome = result === "success" || result === "already_processed" ? "success" : "failed";
+            if (completeError) {
+              console.error("complete_premium_order failed:", completeError);
+              outcome = "pending"; // not the student's fault: the webhook or a refresh will finish the job
+            } else if (result === "success" || result === "already_processed") {
+              outcome = "success";
+            } else if (result === "amount_mismatch") {
+              outcome = "review"; // Paystack took money but the amount didn't match: a person must look at it
+            } else {
+              outcome = "failed";
+            }
           } else if (tx.status === "failed" || tx.status === "abandoned" || tx.status === "reversed") {
             outcome = "failed";
           } else {
@@ -93,6 +102,19 @@ export default async function PremiumCallbackPage({ searchParams }) {
           </p>
           <p>
             <a href={`/premium/callback?reference=${encodeURIComponent(reference || "")}`}>Check again</a>
+          </p>
+        </div>
+      )}
+
+      {outcome === "review" && (
+        <div className="card">
+          <p>
+            <span className="badge badge-amber">Payment received, needs a quick check</span>
+          </p>
+          <p>
+            Paystack confirmed your payment, but the amount didn&apos;t match what we expected, so we haven&apos;t
+            switched your premium on automatically. Please email <a href={SUPPORT_MAILTO}>{SUPPORT_EMAIL}</a> with
+            reference <strong>{reference}</strong> and we&apos;ll activate it, or refund you, quickly.
           </p>
         </div>
       )}
