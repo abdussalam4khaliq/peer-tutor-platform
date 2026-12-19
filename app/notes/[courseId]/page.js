@@ -76,6 +76,9 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
       .order("submitted_at", { ascending: false });
     attemptRows = found || [];
   }
+  // flashcard numbers per topic (cards in the deck, how many are due for this student)
+  const { data: flashSummary } = await supabase.rpc("my_flashcard_summary");
+  const flashByTopic = new Map((flashSummary || []).map((f) => [f.school_topic_id, f]));
   const lastAttemptByTopic = new Map();
   const passedTopics = new Set();
   for (const a of attemptRows) {
@@ -129,6 +132,19 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
               <a href={`/premium?course=${course.id}`}>Get premium</a> to retake with fresh questions.
             </p>
           )}
+        </div>
+        <div className="card" style={{ marginTop: 16 }}>
+          <p style={{ margin: "0 0 6px", fontWeight: 600 }}>Flashcards</p>
+          <p style={{ margin: "0 0 10px", fontSize: 14 }}>
+            {flashByTopic.get(topic.id)
+              ? `${flashByTopic.get(topic.id).total_cards} cards · ${flashByTopic.get(topic.id).due_cards} due now · ${flashByTopic.get(topic.id).new_cards} new`
+              : "Short cards that help you remember the key ideas. Cards you find hard come back sooner."}
+          </p>
+          <a className="btn btn-outline btn-sm" href={`/notes/${course.id}/flashcards/${topic.id}`}>
+            {Number(flashByTopic.get(topic.id)?.due_cards) > 0
+              ? `Review ${flashByTopic.get(topic.id).due_cards} due →`
+              : "Study flashcards →"}
+          </a>
         </div>
         <TopicRating
           topicId={topic.id}

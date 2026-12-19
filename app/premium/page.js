@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import AppHeader from "@/components/app-header";
 import { formatDate } from "@/lib/format";
 import PlanPicker from "./plan-picker";
+import ReferralShare from "@/components/referral-share";
 import { OwnedPassControls, LeaveGroupButton } from "./manage-pass";
 
 export const metadata = { title: "Premium | Coursemate" };
@@ -21,12 +22,13 @@ export default async function PremiumPage({ searchParams }) {
 
   const { data: schoolId } = await supabase.rpc("current_user_school_id");
 
-  const [{ data: plans }, { data: courses }, { data: overview }] = await Promise.all([
+  const [{ data: plans }, { data: courses }, { data: overview }, { data: referral }] = await Promise.all([
     supabase.from("premium_plans").select("*").eq("active", true).order("sort_order", { ascending: true }),
     schoolId
       ? supabase.from("school_courses").select("id, code, title").eq("school_id", schoolId).order("code")
       : Promise.resolve({ data: [] }),
     supabase.rpc("my_premium_overview"),
+    supabase.rpc("my_referral_summary"),
   ]);
 
   const owned = overview?.owned || [];
@@ -118,6 +120,16 @@ export default async function PremiumPage({ searchParams }) {
           <LeaveGroupButton subscriptionId={s.subscription_id} />
         </div>
       ))}
+
+      <h2 style={{ marginTop: 32 }}>Invite friends, earn premium</h2>
+      <p className="lede-sm">
+        When a friend you invite buys their first pass, you earn {referral?.reward_days ?? 14} premium days, valid on
+        all your courses.
+        {referral?.friends_rewarded > 0
+          ? ` So far ${referral.friends_rewarded} friend${referral.friends_rewarded === 1 ? "" : "s"} joined premium, and you earned ${referral.days_earned} days.`
+          : ""}
+      </p>
+      <ReferralShare referralCode={profile.referral_code} />
 
       <h2 style={{ marginTop: 32 }}>{owned.length > 0 ? "Buy another pass" : "Get premium"}</h2>
       {!schoolId && <p>Your account needs a department set before you can buy premium.</p>}
