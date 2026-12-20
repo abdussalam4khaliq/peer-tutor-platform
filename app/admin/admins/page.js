@@ -46,16 +46,6 @@ export default async function AdminAdminsPage() {
     const targetId = formData.get("targetId");
     const supabase = await createClient();
 
-    const { count } = await supabase
-      .from("courses")
-      .select("id", { count: "exact", head: true })
-      .eq("tutor_id", targetId);
-
-    if ((count || 0) > 0) {
-      revalidatePath("/admin/admins");
-      return;
-    }
-
     await supabase.from("profiles").update({ role: "student" }).eq("id", targetId);
     revalidatePath("/admin/admins");
   }

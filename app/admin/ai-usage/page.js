@@ -38,6 +38,8 @@ export default async function AiUsagePage() {
     .limit(10000);
 
   const usage = rows || [];
+  const { data: settings } = await supabase.from("site_settings").select("usd_to_ngn").single();
+  const rate = Number(settings?.usd_to_ngn || 1500);
 
   const sum = (list) =>
     list.reduce(
@@ -105,7 +107,7 @@ export default async function AiUsagePage() {
       <div className="card">
         <p style={{ margin: "0 0 4px" }}>
           <strong>{fmt(total.calls)}</strong> calls · <strong>{fmt(total.input)}</strong> input tokens ·{" "}
-          <strong>{fmt(total.output)}</strong> output tokens · <strong>{money(total.cost)}</strong>
+          <strong>{fmt(total.output)}</strong> output tokens · <strong>{money(total.cost)}</strong> (about ₦{Math.round(total.cost * rate).toLocaleString("en-NG")})
         </p>
         <p style={{ margin: 0, fontSize: 14, color: "var(--ink-600)" }}>
           {fmt(uploadsRead)} upload{uploadsRead === 1 ? "" : "s"} read

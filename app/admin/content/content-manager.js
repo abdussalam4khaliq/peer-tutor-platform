@@ -4,281 +4,202 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
-function schoolImpact(school) {
-  const faculties = school.faculties || [];
-  let departments = 0, courses = 0;
-  faculties.forEach((f) => {
-    const depts = f.departments || [];
-    departments += depts.length;
-    depts.forEach((d) => (courses += (d.courses || []).length));
-  });
-  return { faculties: faculties.length, departments, courses };
+function AddForm({ placeholder, button, onAdd, busy }) {
+  const [value, setValue] = useState("");
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!value.trim()) return;
+        const ok = await onAdd(value.trim());
+        if (ok) setValue("");
+      }}
+      style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0" }}
+    >
+      <input value={value} onChange={(e) => setValue(e.target.value)} placeholder={placeholder} style={{ flex: 1, minWidth: 200 }} />
+      <button type="submit" className="btn btn-sm" disabled={busy}>
+        {button}
+      </button>
+    </form>
+  );
 }
 
-function facultyImpact(faculty) {
-  const depts = faculty.departments || [];
-  const courses = depts.reduce((sum, d) => sum + (d.courses || []).length, 0);
-  return { departments: depts.length, courses };
+function RowButtons({ onRename, onDelete, busy }) {
+  return (
+    <span style={{ display: "inline-flex", gap: 6, marginLeft: 8 }}>
+      <button type="button" className="btn btn-outline btn-sm" onClick={onRename} disabled={busy}>
+        Rename
+      </button>
+      <button type="button" className="btn btn-outline btn-sm" onClick={onDelete} disabled={busy}>
+        Delete
+      </button>
+    </span>
+  );
 }
 
-function departmentImpact(department) {
-  return { courses: (department.courses || []).length };
-}
-
-export default function ContentManager({ schools }) {
+export default function ContentManager({ schools, courses }) {
   const router = useRouter();
   const supabase = createClient();
-  const [newSchoolName, setNewSchoolName] = useState("");
   const [busy, setBusy] = useState(false);
-  const [busyId, setBusyId] = useState(null);
+  const [error, setError] = useState(null);
 
-  function refresh() {
-    router.refresh();
-  }
-
-  async function addSchool(e) {
-    e.preventDefault();
-    if (!newSchoolName.trim()) return;
+  async function run(work) {
     setBusy(true);
-    await supabase.from("schools").insert({ name: newSchoolName.trim() });
-    setNewSchoolName("");
+    setError(null);
+    const { error: err } = await work();
     setBusy(false);
-    refresh();
+    if (err) {
+      setError(err.message);
+      return false;
+    }
+    router.refresh();
+    return true;
   }
 
-  async function renameSchool(school) {
-    const name = window.prompt("New school name:", school.name);
-    if (!name || name === school.name) return;
-    setBusyId(school.id);
-    await supabase.from("schools").update({ name }).eq("id", school.id);
-    setBusyId(null);
-    refresh();
+  const addSchool = (name) => run(() => supabase.from("schools").insert({ name }));
+  const addFaculty = (schoolId, name) => run(() => supabase.from("faculties").insert({ school_id: schoolId, name }));
+  const addDepartment = (facultyId, name) => run(() => supabase.from("departments").insert({ faculty_id: facultyId, name }));
+
+  function rename(table, id, current, label) {
+    const next = window.prompt(`New name for this ${label}:`, current);
+    if (!next || !next.trim() || next.trim() === current) return;
+    run(() => supabase.from(table).update({ name: next.trim() }).eq("id", id));
   }
 
-  async function deleteSchool(school) {
-    const impact = schoolImpact(school);
-    const ok = window.confirm(
-      `Delete "${school.name}"? This will also delete ${impact.faculties} faculties, ${impact.departments} departments, and ${impact.courses} courses. This cannot be undone.`
-    );
-    if (!ok) return;
-    setBusyId(school.id);
-    await supabase.from("schools").delete().eq("id", school.id);
-    setBusyId(null);
-    refresh();
+  function remove(table, id, message) {
+    if (!window.confirm(message)) return;
+    run(() => supabase.from(table).delete().eq("id", id));
   }
 
-  async function addFaculty(schoolId, name, setLocalBusy) {
-    if (!name.trim()) return;
-    setLocalBusy(true);
-    await supabase.from("faculties").insert({ school_id: schoolId, name: name.trim() });
-    setLocalBusy(false);
-    refresh();
+  const addCourse = (schoolId, text) => {
+    // "PHY 101 General Physics I" or "PHY 101 - General Physics I"
+    const match = text.match(/^(\S+\s*\d+\S*)\s*[-–:]?\s*(.+)$/);
+    if (!match) {
+      setError("Type the code and then the title, for example: PHY 101 General Physics I");
+      return Promise.resolve(false);
+    }
+    return run(() => supabase.rpc("admin_add_school_course", { p_school: schoolId, p_code: match[1], p_title: match[2] }));
+  };
+
+  function editCourse(c) {
+    const next = window.prompt("Course code and title, for example: PHY 101 General Physics I", `${c.code} ${c.title}`);
+    if (!next) return;
+    const match = next.match(/^(\S+\s*\d+\S*)\s*[-–:]?\s*(.+)$/);
+    if (!match) {
+      setError("Type the code and then the title, for example: PHY 101 General Physics I");
+      return;
+    }
+    run(() => supabase.rpc("admin_update_school_course", { p_id: c.id, p_code: match[1], p_title: match[2] }));
   }
 
-  async function renameFaculty(faculty) {
-    const name = window.prompt("New faculty name:", faculty.name);
-    if (!name || name === faculty.name) return;
-    setBusyId(faculty.id);
-    await supabase.from("faculties").update({ name }).eq("id", faculty.id);
-    setBusyId(null);
-    refresh();
-  }
-
-  async function deleteFaculty(faculty) {
-    const impact = facultyImpact(faculty);
-    const ok = window.confirm(
-      `Delete "${faculty.name}"? This will also delete ${impact.departments} departments and ${impact.courses} courses. This cannot be undone.`
-    );
-    if (!ok) return;
-    setBusyId(faculty.id);
-    await supabase.from("faculties").delete().eq("id", faculty.id);
-    setBusyId(null);
-    refresh();
-  }
-
-  async function addDepartment(facultyId, name, setLocalBusy) {
-    if (!name.trim()) return;
-    setLocalBusy(true);
-    await supabase.from("departments").insert({ faculty_id: facultyId, name: name.trim() });
-    setLocalBusy(false);
-    refresh();
-  }
-
-  async function renameDepartment(department) {
-    const name = window.prompt("New department name:", department.name);
-    if (!name || name === department.name) return;
-    setBusyId(department.id);
-    await supabase.from("departments").update({ name }).eq("id", department.id);
-    setBusyId(null);
-    refresh();
-  }
-
-  async function deleteDepartment(department) {
-    const impact = departmentImpact(department);
-    const ok = window.confirm(
-      `Delete "${department.name}"? This will also delete ${impact.courses} courses. This cannot be undone.`
-    );
-    if (!ok) return;
-    setBusyId(department.id);
-    await supabase.from("departments").delete().eq("id", department.id);
-    setBusyId(null);
-    refresh();
-  }
-
-  async function addCourse(departmentId, code, title, setLocalBusy) {
-    if (!code.trim() || !title.trim()) return;
-    setLocalBusy(true);
-    await supabase.from("courses").insert({ department_id: departmentId, code: code.trim(), title: title.trim() });
-    setLocalBusy(false);
-    refresh();
-  }
-
-  async function renameCourse(course) {
-    const code = window.prompt("Course code:", course.code);
-    if (code === null) return;
-    const title = window.prompt("Course title:", course.title);
-    if (title === null) return;
-    setBusyId(course.id);
-    await supabase.from("courses").update({ code, title }).eq("id", course.id);
-    setBusyId(null);
-    refresh();
-  }
-
-  async function deleteCourse(course) {
-    const ok = window.confirm(`Delete "${course.code} — ${course.title}"? This cannot be undone.`);
-    if (!ok) return;
-    setBusyId(course.id);
-    await supabase.from("courses").delete().eq("id", course.id);
-    setBusyId(null);
-    refresh();
+  function deleteCourse(c) {
+    const message =
+      c.topics > 0
+        ? `Delete ${c.code}? This permanently removes its ${c.topics} topic(s), the notes, test questions, flashcards, uploads and any premium access students have on it.`
+        : `Delete ${c.code}?`;
+    if (!window.confirm(message)) return;
+    run(() => supabase.rpc("admin_delete_school_course", { p_id: c.id }));
   }
 
   return (
     <div>
-      <form onSubmit={addSchool} className="action-row" style={{ marginBottom: "1.5rem" }}>
-        <input
-          placeholder="New school name"
-          value={newSchoolName}
-          onChange={(e) => setNewSchoolName(e.target.value)}
-          style={{ flex: 1 }}
-        />
-        <button type="submit" className="btn btn-sm" disabled={busy}>{busy ? "Adding..." : "+ Add school"}</button>
-      </form>
+      {error && <p style={{ color: "red" }}>{error}</p>}
 
-      {schools.map((school) => (
-        <details key={school.id} className="card">
-          <summary style={{ cursor: "pointer" }}>
-            <strong>{school.name}</strong>
-            <span className="action-row" style={{ display: "inline-flex", marginLeft: 10 }}>
-              <button type="button" className="btn btn-outline btn-sm" onClick={() => renameSchool(school)} disabled={busyId === school.id}>Rename</button>
-              <button type="button" className="btn btn-danger btn-sm" onClick={() => deleteSchool(school)} disabled={busyId === school.id}>
-                {busyId === school.id ? "Deleting..." : "Delete"}
-              </button>
-            </span>
-          </summary>
+      <h2>Add a school</h2>
+      <AddForm placeholder="School name" button="Add school" onAdd={addSchool} busy={busy} />
 
-          <div style={{ marginLeft: "1rem", marginTop: "0.75rem" }}>
-            <AddInline placeholder="New faculty name" onAdd={(name, setLocalBusy) => addFaculty(school.id, name, setLocalBusy)} label="+ Add faculty" />
+      <h2>Schools</h2>
+      {schools.length === 0 && <p>No schools yet.</p>}
+      {schools.map((school) => {
+        const schoolCourses = courses.filter((c) => c.school_id === school.id);
+        const deptCount = school.faculties.reduce((n, f) => n + f.departments.length, 0);
+        return (
+          <details key={school.id} className="card">
+            <summary style={{ cursor: "pointer" }}>
+              <strong>{school.name}</strong>{" "}
+              <span style={{ fontSize: 13, color: "var(--ink-600)" }}>
+                {school.faculties.length} faculties · {deptCount} departments · {schoolCourses.length} courses
+              </span>
+            </summary>
 
-            {(school.faculties || []).map((faculty) => (
-              <details key={faculty.id} className="card" style={{ margin: "0.5rem 0" }}>
-                <summary style={{ cursor: "pointer" }}>
-                  {faculty.name}
-                  <span className="action-row" style={{ display: "inline-flex", marginLeft: 10 }}>
-                    <button type="button" className="btn btn-outline btn-sm" onClick={() => renameFaculty(faculty)} disabled={busyId === faculty.id}>Rename</button>
-                    <button type="button" className="btn btn-danger btn-sm" onClick={() => deleteFaculty(faculty)} disabled={busyId === faculty.id}>
-                      {busyId === faculty.id ? "Deleting..." : "Delete"}
-                    </button>
+            <div style={{ marginTop: 10 }}>
+              <RowButtons
+                busy={busy}
+                onRename={() => rename("schools", school.id, school.name, "school")}
+                onDelete={() =>
+                  remove(
+                    "schools",
+                    school.id,
+                    `Delete ${school.name}? This removes its ${school.faculties.length} faculties, ${deptCount} departments and ${schoolCourses.length} courses. Students attached to it will need to pick a new department.`
+                  )
+                }
+              />
+
+              <h3>Courses students study</h3>
+              {schoolCourses.length === 0 && <p style={{ fontSize: 14 }}>No courses yet.</p>}
+              {schoolCourses.map((c) => (
+                <div key={c.id} style={{ margin: "6px 0" }}>
+                  <strong>{c.code}</strong> — {c.title}{" "}
+                  <span style={{ fontSize: 13, color: "var(--ink-600)" }}>
+                    {c.topics} topic{c.topics === 1 ? "" : "s"}
                   </span>
-                </summary>
-
-                <div style={{ marginLeft: "1rem", marginTop: "0.5rem" }}>
-                  <AddInline placeholder="New department name" onAdd={(name, setLocalBusy) => addDepartment(faculty.id, name, setLocalBusy)} label="+ Add department" />
-
-                  {(faculty.departments || []).map((department) => (
-                    <details key={department.id} className="card" style={{ margin: "0.5rem 0" }}>
-                      <summary style={{ cursor: "pointer" }}>
-                        {department.name}
-                        <span className="action-row" style={{ display: "inline-flex", marginLeft: 10 }}>
-                          <button type="button" className="btn btn-outline btn-sm" onClick={() => renameDepartment(department)} disabled={busyId === department.id}>Rename</button>
-                          <button type="button" className="btn btn-danger btn-sm" onClick={() => deleteDepartment(department)} disabled={busyId === department.id}>
-                            {busyId === department.id ? "Deleting..." : "Delete"}
-                          </button>
-                        </span>
-                      </summary>
-
-                      <div style={{ marginLeft: "1rem", marginTop: "0.5rem" }}>
-                        <AddCourseInline onAdd={(code, title, setLocalBusy) => addCourse(department.id, code, title, setLocalBusy)} />
-
-                        <ul style={{ paddingLeft: 18 }}>
-                          {(department.courses || []).map((course) => (
-                            <li key={course.id} style={{ marginBottom: 6 }}>
-                              {course.code} — {course.title} <em>({course.status})</em>
-                              <span className="action-row" style={{ display: "inline-flex", marginLeft: 8 }}>
-                                <button type="button" className="btn btn-outline btn-sm" onClick={() => renameCourse(course)} disabled={busyId === course.id}>Edit</button>
-                                <button type="button" className="btn btn-danger btn-sm" onClick={() => deleteCourse(course)} disabled={busyId === course.id}>
-                                  {busyId === course.id ? "Deleting..." : "Delete"}
-                                </button>
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </details>
-                  ))}
+                  <RowButtons busy={busy} onRename={() => editCourse(c)} onDelete={() => deleteCourse(c)} />
                 </div>
-              </details>
-            ))}
-          </div>
-        </details>
-      ))}
-    </div>
-  );
-}
+              ))}
+              <AddForm
+                placeholder="Code and title, e.g. PHY 101 General Physics I"
+                button="Add course"
+                onAdd={(text) => addCourse(school.id, text)}
+                busy={busy}
+              />
 
-function AddInline({ placeholder, onAdd, label }) {
-  const [value, setValue] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  return (
-    <div className="action-row" style={{ marginBottom: 8 }}>
-      <input placeholder={placeholder} value={value} onChange={(e) => setValue(e.target.value)} style={{ flex: 1 }} />
-      <button
-        type="button"
-        className="btn btn-sm"
-        disabled={busy}
-        onClick={() => {
-          onAdd(value, setBusy);
-          setValue("");
-        }}
-      >
-        {busy ? "Adding..." : label}
-      </button>
-    </div>
-  );
-}
-
-function AddCourseInline({ onAdd }) {
-  const [code, setCode] = useState("");
-  const [title, setTitle] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  return (
-    <div className="action-row" style={{ marginBottom: 8 }}>
-      <input placeholder="Code (e.g. CSC201)" value={code} onChange={(e) => setCode(e.target.value)} style={{ maxWidth: 140 }} />
-      <input placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} style={{ flex: 1 }} />
-      <button
-        type="button"
-        className="btn btn-sm"
-        disabled={busy}
-        onClick={() => {
-          onAdd(code, title, setBusy);
-          setCode("");
-          setTitle("");
-        }}
-      >
-        {busy ? "Adding..." : "+ Add course"}
-      </button>
+              <h3>Faculties and departments</h3>
+              {school.faculties.map((faculty) => (
+                <div key={faculty.id} style={{ margin: "10px 0", paddingLeft: 12, borderLeft: "3px solid var(--line, #e5e5e5)" }}>
+                  <strong>{faculty.name}</strong>
+                  <RowButtons
+                    busy={busy}
+                    onRename={() => rename("faculties", faculty.id, faculty.name, "faculty")}
+                    onDelete={() =>
+                      remove(
+                        "faculties",
+                        faculty.id,
+                        `Delete ${faculty.name}? This also removes its ${faculty.departments.length} department(s).`
+                      )
+                    }
+                  />
+                  <ul style={{ margin: "6px 0", paddingLeft: 20 }}>
+                    {faculty.departments.map((d) => (
+                      <li key={d.id}>
+                        {d.name}
+                        <RowButtons
+                          busy={busy}
+                          onRename={() => rename("departments", d.id, d.name, "department")}
+                          onDelete={() =>
+                            remove("departments", d.id, `Delete the department ${d.name}? Students in it will need to pick a new one.`)
+                          }
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                  <AddForm
+                    placeholder={`New department in ${faculty.name}`}
+                    button="Add department"
+                    onAdd={(name) => addDepartment(faculty.id, name)}
+                    busy={busy}
+                  />
+                </div>
+              ))}
+              <AddForm
+                placeholder={`New faculty in ${school.name}`}
+                button="Add faculty"
+                onAdd={(name) => addFaculty(school.id, name)}
+                busy={busy}
+              />
+            </div>
+          </details>
+        );
+      })}
     </div>
   );
 }

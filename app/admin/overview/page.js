@@ -3,6 +3,20 @@ import { createClient } from "@/lib/supabase/server";
 import AppHeader from "@/components/app-header";
 import SettingsForm from "./settings-form";
 
+export const dynamic = "force-dynamic";
+
+const naira = (n) => `₦${Math.round(Number(n || 0)).toLocaleString("en-NG")}`;
+
+function Tile({ label, value, sub }) {
+  return (
+    <div className="card" style={{ margin: 0 }}>
+      <div style={{ fontSize: 13, color: "var(--ink-600)" }}>{label}</div>
+      <div style={{ fontSize: 24, fontWeight: 600 }}>{value}</div>
+      {sub && <div style={{ fontSize: 12, color: "var(--ink-600)" }}>{sub}</div>}
+    </div>
+  );
+}
+
 export default async function AdminOverviewPage() {
   const supabase = await createClient();
 
@@ -11,91 +25,126 @@ export default async function AdminOverviewPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
+  const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
   if (!profile || (profile.role !== "admin" && profile.role !== "super_admin")) {
     redirect("/dashboard");
   }
 
   const { data: settings } = await supabase.from("site_settings").select("*").single();
 
+  const now = new Date();
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+  const d7 = new Date(Date.now() - 7 * 86400000).toISOString();
+  const d30 = new Date(Date.now() - 30 * 86400000).toISOString();
+
   const [
-    { count: studentCount },
-    { count: tutorCount },
-    { count: schoolCount },
-    { count: courseCount },
-    { count: activeCourseCount },
-    { count: enrollmentCount },
-    { count: paymentEvents },
+    { count: students },
+    { count: signups7 },
+    { count: signups30 },
+    { count: schools },
+    { count: courses },
+    { count: topics },
+    { count: uploads30 },
+    { count: tests30 },
+    { count: activePasses },
+    { count: paidOrders },
+    { data: monthOrders },
+    { data: monthAi },
+    { count: openNoteReports },
+    { count: pendingUploads },
+    { count: failedJobs },
   ] = await Promise.all([
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "student"),
-    supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "tutor"),
+    supabase.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", d7),
+    supabase.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", d30),
     supabase.from("schools").select("id", { count: "exact", head: true }),
-    supabase.from("courses").select("id", { count: "exact", head: true }),
-    supabase.from("courses").select("id", { count: "exact", head: true }).eq("status", "active"),
-    supabase.from("enrollments").select("id", { count: "exact", head: true }),
-    supabase.from("wallet_transactions").select("id", { count: "exact", head: true }).eq("type", "tutor_commission"),
+    supabase.from("school_courses").select("id", { count: "exact", head: true }),
+    supabase.from("school_topics").select("id", { count: "exact", head: true }).eq("hidden", false),
+    supabase
+      .from("note_sources")
+      .select("id", { count: "exact", head: true })
+      .in("status", ["done", "duplicate"])
+      .gte("created_at", d30),
+    supabase
+      .from("school_test_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "submitted")
+      .gte("submitted_at", d30),
+    supabase
+      .from("premium_subscriptions")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "active")
+      .gt("ends_at", now.toISOString()),
+    supabase.from("premium_orders").select("id", { count: "exact", head: true }).eq("status", "success"),
+    supabase.from("premium_orders").select("amount_kobo").eq("status", "success").gte("paid_at", monthStart),
+    supabase.from("ai_usage").select("cost_usd").gte("created_at", monthStart).limit(20000),
+    supabase.from("content_reports").select("id", { count: "exact", head: true }).eq("status", "open"),
+    supabase.from("note_sources").select("id", { count: "exact", head: true }).in("status", ["pending", "processing"]),
+    supabase.from("note_jobs").select("id", { count: "exact", head: true }).eq("status", "failed").gte("processed_at", d7),
   ]);
 
-  const now = new Date();
-  const { count: activePaidCount } = await supabase
-    .from("enrollments")
-    .select("id", { count: "exact", head: true })
-    .gt("paid_until", now.toISOString());
-
-  const { data: earned } = await supabase.from("wallet_transactions").select("amount");
-  const totalEarnedByUsers = (earned || []).reduce((sum, t) => sum + Number(t.amount), 0);
-
-  const { data: paidOut } = await supabase.from("withdrawal_requests").select("amount").eq("status", "paid");
-  const totalPaidOut = (paidOut || []).reduce((sum, w) => sum + Number(w.amount), 0);
-
-  const { data: pendingWithdrawals } = await supabase.from("withdrawal_requests").select("amount").eq("status", "pending");
-  const totalPendingLiability = (pendingWithdrawals || []).reduce((sum, w) => sum + Number(w.amount), 0);
-
-  const revenueEstimate = (paymentEvents || 0) * (settings?.course_price_naira || 0);
+  const monthRevenue = (monthOrders || []).reduce((s, o) => s + Number(o.amount_kobo), 0) / 100;
+  const aiUsd = (monthAi || []).reduce((s, r) => s + Number(r.cost_usd || 0), 0);
+  const rate = Number(settings?.usd_to_ngn || 1500);
+  const aiNaira = aiUsd * rate;
 
   return (
     <main className="app-container app-container--wide">
       <AppHeader profile={profile} />
-      <p><a href="/admin">← Back to admin panel</a></p>
-      <h1>Site overview</h1>
+      <p>
+        <a href="/admin">← Back to admin panel</a>
+      </p>
+      <h1>Overview</h1>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
-        <div>
-          <h2>Platform</h2>
-          <div className="card">
-            <div className="field-row"><span className="field-row__label">Students</span><span className="field-row__value">{studentCount}</span></div>
-            <div className="field-row"><span className="field-row__label">Tutors</span><span className="field-row__value">{tutorCount}</span></div>
-            <div className="field-row"><span className="field-row__label">Schools</span><span className="field-row__value">{schoolCount}</span></div>
-            <div className="field-row"><span className="field-row__label">Courses</span><span className="field-row__value">{activeCourseCount} active / {courseCount} total</span></div>
-            <div className="field-row"><span className="field-row__label">Enrollments</span><span className="field-row__value">{activePaidCount} paid / {enrollmentCount} total</span></div>
-          </div>
+      <h2>This month</h2>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12 }}>
+        <Tile label="Premium revenue" value={naira(monthRevenue)} sub={`${(monthOrders || []).length} paid order(s)`} />
+        <Tile label="AI cost" value={naira(aiNaira)} sub={`$${aiUsd.toFixed(2)} at ₦${rate.toLocaleString()} per $`} />
+        <Tile
+          label="Left after AI cost"
+          value={naira(monthRevenue - aiNaira)}
+          sub="before Paystack fees and hosting"
+        />
+        <Tile label="Active passes" value={activePasses || 0} sub={`${paidOrders || 0} paid orders ever`} />
+      </div>
+
+      <h2>Students and content</h2>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12 }}>
+        <Tile label="Students" value={students || 0} sub={`+${signups7 || 0} this week · +${signups30 || 0} in 30 days`} />
+        <Tile label="Schools" value={schools || 0} />
+        <Tile label="Courses · topics" value={`${courses || 0} · ${topics || 0}`} />
+        <Tile label="Uploads (30 days)" value={uploads30 || 0} />
+        <Tile label="Tests taken (30 days)" value={tests30 || 0} />
+      </div>
+
+      <h2>Needs your attention</h2>
+      <div className="card">
+        <div className="field-row">
+          <span className="field-row__label">Open note reports</span>
+          <span className="field-row__value">
+            <a href="/admin/note-reports">{openNoteReports || 0}</a>
+          </span>
         </div>
-
-        <div>
-          <h2>Money (estimates)</h2>
-          <div className="card">
-            <div className="field-row"><span className="field-row__label">Payment events</span><span className="field-row__value">{paymentEvents}</span></div>
-            <div className="field-row"><span className="field-row__label">Est. revenue</span><span className="field-row__value">₦{revenueEstimate}</span></div>
-            <div className="field-row"><span className="field-row__label">Earned by users</span><span className="field-row__value">₦{totalEarnedByUsers}</span></div>
-            <div className="field-row"><span className="field-row__label">Paid out</span><span className="field-row__value">₦{totalPaidOut}</span></div>
-            <div className="field-row"><span className="field-row__label">Pending withdrawals</span><span className="field-row__value">₦{totalPendingLiability}</span></div>
-          </div>
-          <p style={{ fontSize: 12, color: "var(--ink-600)" }}>
-            Revenue is estimated from payment events × current course price — it doesn&apos;t track historical price changes.
-          </p>
-          <p><a href="/admin/ledger">See exact site wallet & full ledger →</a></p>
+        <div className="field-row">
+          <span className="field-row__label">Uploads waiting to be read</span>
+          <span className="field-row__value">{pendingUploads || 0}</span>
+        </div>
+        <div className="field-row">
+          <span className="field-row__label">Failed background jobs (7 days)</span>
+          <span className="field-row__value">
+            <a href="/admin/note-reports">{failedJobs || 0}</a>
+          </span>
         </div>
       </div>
 
-      {profile.role === "super_admin" && (
+      {profile.role === "super_admin" ? (
         <>
-          <h2>Site settings</h2>
+          <h2>Settings</h2>
+          <p className="lede-sm">Limits, rewards and test rules. Changes apply straight away.</p>
           <SettingsForm settings={settings} />
         </>
+      ) : (
+        <p style={{ fontSize: 14, color: "var(--ink-600)" }}>Only a super admin can change the site settings.</p>
       )}
     </main>
   );
