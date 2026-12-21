@@ -8,6 +8,7 @@ import { formatDate } from "@/lib/format";
 import OfflineStatus from "@/components/offline-status";
 import UploadForm from "./upload-form";
 import TopicRating from "./topic-rating";
+import TopicVideos from "./topic-videos";
 import DeleteUploadButton from "./delete-upload-button";
 import ReportButton from "./report-button";
 import AutoRefresh from "../auto-refresh";
@@ -79,6 +80,16 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
   // flashcard numbers per topic (cards in the deck, how many are due for this student)
   const { data: flashSummary } = await supabase.rpc("my_flashcard_summary");
   const flashByTopic = new Map((flashSummary || []).map((f) => [f.school_topic_id, f]));
+  // videos classmates added (row level security hides reported ones)
+  let videoRows = [];
+  if (topicList.length > 0) {
+    const { data: foundVideos } = await supabase
+      .from("school_topic_videos")
+      .select("id, school_topic_id, youtube_id, title, added_by, hidden")
+      .in("school_topic_id", topicList.map((t) => t.id))
+      .order("created_at", { ascending: true });
+    videoRows = (foundVideos || []).filter((v) => !v.hidden || v.added_by === user.id);
+  }
   const lastAttemptByTopic = new Map();
   const passedTopics = new Set();
   for (const a of attemptRows) {
@@ -109,6 +120,11 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
           Built from {topic.contribution_count} upload{topic.contribution_count === 1 ? "" : "s"} · updated{" "}
           {formatDate(topic.updated_at)}
         </p>
+        <TopicVideos
+          topicId={topic.id}
+          userId={user.id}
+          videos={videoRows.filter((v) => v.school_topic_id === topic.id)}
+        />
         <div className="card" style={{ marginTop: 16 }}>
           <p style={{ margin: "0 0 6px", fontWeight: 600 }}>Test yourself</p>
           {lastAttemptByTopic.get(topic.id) ? (

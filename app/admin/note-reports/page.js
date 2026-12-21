@@ -68,6 +68,25 @@ async function mergeTopics(formData) {
   revalidatePath(PATH);
 }
 
+async function setVideoHidden(formData) {
+  "use server";
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_set_video_hidden", {
+    p_video: formData.get("videoId"),
+    p_hidden: formData.get("hidden") === "true",
+  });
+  if (error) console.error("admin_set_video_hidden", error.message);
+  revalidatePath(PATH);
+}
+
+async function deleteVideo(formData) {
+  "use server";
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_my_video", { p_video: formData.get("videoId") });
+  if (error) console.error("delete_my_video", error.message);
+  revalidatePath(PATH);
+}
+
 async function queueBackfill() {
   "use server";
   const supabase = await createClient();
@@ -109,6 +128,14 @@ export default async function NoteReportsPage() {
     supabase.rpc("admin_low_rated_school_topics"),
     admin.from("school_topics").select("id, learning_objectives").eq("hidden", false),
   ]);
+
+  // videos students added that were reported or hidden
+  const { data: flaggedVideos } = await admin
+    .from("school_topic_videos")
+    .select("id, title, youtube_id, hidden, report_count, added_by, topic:school_topics(title, course:school_courses(code))")
+    .or("hidden.eq.true,report_count.gt.0")
+    .order("created_at", { ascending: false })
+    .limit(50);
 
   const missingOutlines = (allTopics || []).filter(
     (t) => !Array.isArray(t.learning_objectives) || t.learning_objectives.length === 0
@@ -341,7 +368,45 @@ export default async function NoteReportsPage() {
         </div>
       ))}
 
-      <h2>Background jobs</h2>
+      <h2>Reported videos</h2>
+      <p className="lede-sm">
+        Videos students added under topics. A video is hidden automatically once enough different students report it.
+      </p>
+      {(!flaggedVideos || flaggedVideos.length === 0) && <p>No reported or hidden videos.</p>}
+      {(flaggedVideos || []).map((v) => (
+        <div key={v.id} className="card">
+          <p style={{ margin: "0 0 4px" }}>
+            <strong>{v.title}</strong>{" "}
+            {v.hidden ? <span className="badge badge-grey">Hidden</span> : null}{" "}
+            <span className="badge badge-amber">
+              {v.report_count} report{v.report_count === 1 ? "" : "s"}
+            </span>
+          </p>
+          <p style={{ margin: "0 0 8px", fontSize: 14, color: "var(--ink-600)" }}>
+            {v.topic?.course?.code} · {v.topic?.title} ·{" "}
+            <a href={`https://www.youtube.com/watch?v=${v.youtube_id}`} target="_blank" rel="noopener noreferrer">
+              Open on YouTube ↗
+            </a>
+          </p>
+          <div className="action-row">
+            <form action={setVideoHidden}>
+              <input type="hidden" name="videoId" value={v.id} />
+              <input type="hidden" name="hidden" value={v.hidden ? "false" : "true"} />
+              <ActionButton pendingLabel="Saving..." className="btn btn-sm btn-outline">
+                {v.hidden ? "Show again (clears reports)" : "Hide"}
+              </ActionButton>
+            </form>
+            <form action={deleteVideo}>
+              <input type="hidden" name="videoId" value={v.id} />
+              <ActionButton pendingLabel="Deleting..." className="btn btn-sm btn-danger">
+                Delete
+              </ActionButton>
+            </form>
+          </div>
+        </div>
+      ))}
+
+      <h2 id="jobs">Background jobs</h2>
       <p className="lede-sm">
         Rebuilds, reordering and outline fixes run in the background every minute. Failed jobs stay here so you can see
         why.
