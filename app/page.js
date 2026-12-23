@@ -1,4 +1,3 @@
-import AudienceToggle from "@/components/audience-toggle";
 import NavMenu from "@/components/nav-menu";
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/lib/site";
 
@@ -20,7 +19,18 @@ export default function Home() {
 
       <section className="hero">
         <div className="wrap hero__grid">
-          <AudienceToggle />
+          <div>
+            <h1>
+              Learn from the <span className="hero__mark">coursemate</span> who already aced it.
+            </h1>
+            <p className="lede">
+              Coursemate turns lecture notes shared by students at your school into organised topics, tests and flashcards.
+            </p>
+            <div className="hero__actions">
+              <a className="btn-primary" href="/signup">Create a free account</a>
+              <a className="btn-secondary" href="#how-it-works">See how it works</a>
+            </div>
+          </div>
 
           <div className="hero-art">
             <div className="scrap-card scrap-card--notes" aria-hidden="true">
@@ -50,58 +60,28 @@ export default function Home() {
       <section className="section" id="how-it-works">
         <div className="wrap">
           <h2>How Coursemate works</h2>
-          <p className="section-lede">
-            The same platform, two sides: students studying, and the students who already passed teaching them.
-          </p>
+          <p className="section-lede">Share notes, study them, and check what you have understood.</p>
 
-          <div className="steps-grid">
-            <div>
-              <div className="steps-col__label">For students</div>
-              <div className="step">
-                <span className="step__num">1</span>
-                <div>
-                  <p className="step__title">Pick your department</p>
-                  <p className="step__body">Only courses from your own department show up; nothing irrelevant to sift through.</p>
-                </div>
-              </div>
-              <div className="step">
-                <span className="step__num">2</span>
-                <div>
-                  <p className="step__title">Preview free</p>
-                  <p className="step__body">Every course's first two topics are open before you commit to anything.</p>
-                </div>
-              </div>
-              <div className="step">
-                <span className="step__num">3</span>
-                <div>
-                  <p className="step__title">Start a 7-day trial</p>
-                  <p className="step__body">Unlock the full course. Pay only if you want to keep going after.</p>
-                </div>
+          <div className="steps-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
+            <div className="step">
+              <span className="step__num">1</span>
+              <div>
+                <p className="step__title">Find your course</p>
+                <p className="step__body">Open a course at your school, or add it with the code your school uses.</p>
               </div>
             </div>
-
-            <div>
-              <div className="steps-col__label">For tutors</div>
-              <div className="step">
-                <span className="step__num">1</span>
-                <div>
-                  <p className="step__title">Adopt an unclaimed course</p>
-                  <p className="step__body">Pick a course in your department that's still looking for a tutor.</p>
-                </div>
+            <div className="step">
+              <span className="step__num">2</span>
+              <div>
+                <p className="step__title">Read or upload notes</p>
+                <p className="step__body">Upload a PDF or photos of your notes and they are turned into topics for your schoolmates.</p>
               </div>
-              <div className="step">
-                <span className="step__num">2</span>
-                <div>
-                  <p className="step__title">Submit a sample topic</p>
-                  <p className="step__body">Show admins the quality of content you'd actually teach with.</p>
-                </div>
-              </div>
-              <div className="step">
-                <span className="step__num">3</span>
-                <div>
-                  <p className="step__title">Get approved, start teaching</p>
-                  <p className="step__body">Build out your topics, and earn as students subscribe. Your share is paid straight to your bank account.</p>
-                </div>
+            </div>
+            <div className="step">
+              <span className="step__num">3</span>
+              <div>
+                <p className="step__title">Test yourself</p>
+                <p className="step__body">Take topic tests with corrections, revise with flashcards and plan your study.</p>
               </div>
             </div>
           </div>
@@ -115,20 +95,20 @@ export default function Home() {
 
           <div className="feature-list">
             <div className="feature">
-              <p className="feature__title">Department-scoped, not campus-wide</p>
-              <p className="feature__body">You only ever see courses that actually apply to you.</p>
+              <p className="feature__title">Built around your school</p>
+              <p className="feature__body">You see the courses and notes from your own school.</p>
             </div>
             <div className="feature">
-              <p className="feature__title">Tutor-vetted content</p>
-              <p className="feature__body">Every tutor is reviewed by the admin before their course goes live so not just anyone can post.</p>
+              <p className="feature__title">Earn premium days</p>
+              <p className="feature__body">Each upload that adds something new earns you days of premium features.</p>
             </div>
             <div className="feature">
-              <p className="feature__title">A real free preview</p>
-              <p className="feature__body">The first two topics of every course, no account trickery required.</p>
+              <p className="feature__title">Free to start</p>
+              <p className="feature__body">Read your school’s notes and take each topic test once at no cost.</p>
             </div>
             <div className="feature">
-              <p className="feature__title">Refer a classmate</p>
-              <p className="feature__body">Share your code. When someone you referred becomes a paying student, Tutors earn a cash bonus paid straight to their bank account, and everyone else earns extra days of access.</p>
+              <p className="feature__title">Premium, one course at a time</p>
+              <p className="feature__body">Pay only for the courses you want: unlimited test retakes, AI review of your mistakes and more uploads.</p>
             </div>
           </div>
         </div>
@@ -139,10 +119,10 @@ export default function Home() {
           <div className="referral">
             <div>
               <h3>Everyone gets a referral code</h3>
-              <p>Share your link with classmates. When someone you referred pays for a course, you&apos;re rewarded: Tutors get a cash bonus paid straight to their bank account, and everyone else gets extra days of access. It&apos;s all tracked on your dashboard.</p>
+              <p>Share your link with classmates. When someone you invited buys their first premium pass, you earn premium days.</p>
             </div>
             <div className="referral-code">
-              <div className="referral-code__label">Your dashboard shows</div>
+              <div className="referral-code__label">Your referral link looks like</div>
               <div className="referral-code__value">virtualcoursemate.com.ng/signup?ref=7F3K9D2A</div>
             </div>
           </div>
@@ -150,7 +130,7 @@ export default function Home() {
       </section>
 
       <section className="wrap footer-cta">
-        <h2>Pick your department. Start free.</h2>
+        <h2>Find your course. Start free.</h2>
         <div className="hero__actions">
           <a className="btn-primary" href="/signup">Create a free account</a>
         </div>

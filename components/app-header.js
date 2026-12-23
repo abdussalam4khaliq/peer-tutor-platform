@@ -10,13 +10,11 @@ import { SUPPORT_MAILTO } from "@/lib/site";
 function buildNav(profile) {
   const role = profile?.role;
   const isAdmin = role === "admin" || role === "super_admin";
-  const isTutor = role === "tutor";
 
   const student = {
     key: "student",
     label: "Student",
     items: [
-      { href: "/courses", label: "Courses" },
       { href: "/notes", label: "School notes" },
       { href: "/planner", label: "Study planner" },
       { href: "/premium", label: "Premium" },
@@ -29,28 +27,10 @@ function buildNav(profile) {
           { href: "/tournaments", label: "Tournaments" },
         ],
       },
-      ...(!isAdmin ? [{ href: "/payment-info", label: "Pay / renew" }] : []),
     ],
   };
 
   const sections = [student];
-
-  if (isTutor) {
-    sections.push({
-      key: "tutor",
-      label: "Tutor",
-      items: [
-        { href: "/tutor/courses", label: "My courses" },
-        {
-          label: "Rankings",
-          children: [
-            { href: "/tutor/leaderboards", label: "My leaderboard" },
-            { href: "/tutor/leagues", label: "My leagues" },
-          ],
-        },
-      ],
-    });
-  }
 
   if (isAdmin) {
     sections.push({ key: "admin", label: "Admin", items: [{ href: "/admin", label: "Admin panel" }] });
@@ -58,7 +38,6 @@ function buildNav(profile) {
 
   const account = [
     { href: "/profile", label: "Profile" },
-    { href: "/payouts", label: "Payouts" },
     { href: "/request-course", label: "Request a course" },
     { href: "/report", label: "Report a user" },
     { href: "/report-bug", label: "Report a bug" },
