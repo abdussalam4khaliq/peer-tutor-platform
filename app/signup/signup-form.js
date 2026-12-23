@@ -51,6 +51,9 @@ export default function SignupForm() {
           role,
           school: pickerValue.schoolName,
           department_id: isRequest ? "" : pickerValue.departmentId,
+          // a school/faculty/department that is not listed yet: the database saves the request itself
+          requested_faculty: isRequest ? pickerValue.facultyName : "",
+          requested_department: isRequest ? pickerValue.departmentName : "",
           referral_code: referralCode,
         },
       },
@@ -60,15 +63,6 @@ export default function SignupForm() {
       setLoading(false);
       setError(error.message);
       return;
-    }
-
-    if (isRequest && signUpData?.user?.id) {
-      await supabase.from("structure_requests").insert({
-        requester_id: signUpData.user.id,
-        requested_school: pickerValue.schoolName,
-        requested_faculty: pickerValue.facultyName,
-        requested_department: pickerValue.departmentName,
-      });
     }
 
     setLoading(false);

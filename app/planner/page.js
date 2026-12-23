@@ -164,7 +164,12 @@ export default async function PlannerPage() {
       })}
 
       <h2>{(plans || []).length > 0 ? "Plan another course" : "Make a plan"}</h2>
-      {!schoolId && <p>Your account needs a department set before you can make a plan.</p>}
+      {!schoolId && (
+        <p>
+          Your account needs a department set before you can make a plan.{" "}
+          <a href="/set-department">Choose your department</a>
+        </p>
+      )}
       {schoolId && (courses || []).length === 0 && (
         <p>
           Your school has no courses yet. <a href="/notes">Add one in School notes</a> first.

@@ -132,7 +132,12 @@ export default async function PremiumPage({ searchParams }) {
       <ReferralShare referralCode={profile.referral_code} />
 
       <h2 style={{ marginTop: 32 }}>{owned.length > 0 ? "Buy another pass" : "Get premium"}</h2>
-      {!schoolId && <p>Your account needs a department set before you can buy premium.</p>}
+      {!schoolId && (
+        <p>
+          Your account needs a department set before you can buy premium.{" "}
+          <a href="/set-department">Choose your department</a>
+        </p>
+      )}
       {schoolId && (plans || []).length > 0 && (
         <PlanPicker plans={plans} courses={allCourses} initialCourseId={query.course || null} />
       )}

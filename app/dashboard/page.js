@@ -44,11 +44,24 @@ export default async function DashboardPage() {
         )}
         {pendingRequest?.status === "rejected" && (
           <p>
-            Your request wasn&apos;t approved: {pendingRequest.admin_note || "no reason given"}.
-            Please email <a href={SUPPORT_MAILTO}>{SUPPORT_EMAIL}</a>.
+            Your request wasn&apos;t approved: {pendingRequest.admin_note || "no reason given"}.{" "}
+            <a href="/set-department">Choose a different department</a>, or email{" "}
+            <a href={SUPPORT_MAILTO}>{SUPPORT_EMAIL}</a>.
           </p>
         )}
-        {!pendingRequest && <p>Your account doesn&apos;t have a department set yet. Please email <a href={SUPPORT_MAILTO}>{SUPPORT_EMAIL}</a>.</p>}
+        {pendingRequest?.status !== "pending" && !pendingRequest && (
+          <>
+            <p>
+              Your account doesn&apos;t have a department yet, so we can&apos;t show you your school&apos;s notes. It
+              only takes a minute to fix.
+            </p>
+            <p>
+              <a className="btn" href="/set-department">
+                Choose your department
+              </a>
+            </p>
+          </>
+        )}
       </main>
     );
   }

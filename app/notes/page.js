@@ -26,7 +26,10 @@ export default async function NotesPage() {
       <main className="app-container app-container--narrow">
         <AppHeader profile={profile} />
         <h1>School notes</h1>
-        <p>Your account needs a department set before you can use school notes.</p>
+        <p>
+          Your account needs a department set before you can use school notes.{" "}
+          <a href="/set-department">Choose your department</a>
+        </p>
       </main>
     );
   }
