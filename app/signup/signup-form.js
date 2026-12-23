@@ -16,7 +16,6 @@ export default function SignupForm() {
   const [referralCode, setReferralCode] = useState(searchParams.get("ref") || "");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState("student");
   const [pickerValue, setPickerValue] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -48,7 +47,7 @@ export default function SignupForm() {
         emailRedirectTo: `${window.location.origin}/dashboard`,
         data: {
           full_name: fullName,
-          role,
+          role: "student",
           school: pickerValue.schoolName,
           department_id: isRequest ? "" : pickerValue.departmentId,
           // a school/faculty/department that is not listed yet: the database saves the request itself
@@ -73,7 +72,7 @@ export default function SignupForm() {
       return;
     }
 
-    posthog.capture("sign_up", { role, method: "email" });
+    posthog.capture("sign_up", { method: "email" });
     router.push("/dashboard");
     router.refresh();
   }
@@ -101,14 +100,6 @@ export default function SignupForm() {
           value={referralCode}
           onChange={(e) => setReferralCode(e.target.value)}
         />
-
-        <label>
-          I am a:{" "}
-          <select value={role} onChange={(e) => setRole(e.target.value)}>
-            <option value="student">Student</option>
-            <option value="tutor">Tutor</option>
-          </select>
-        </label>
 
         <label style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 13 }}>
           <input

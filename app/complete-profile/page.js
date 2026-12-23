@@ -9,7 +9,7 @@ export default function CompleteProfilePage() {
   const router = useRouter();
   const supabase = createClient();
 
-  const [role, setRole] = useState("student");
+  const role = "student";
   const [pickerValue, setPickerValue] = useState(null);
   const [referralCode, setReferralCode] = useState("");
   const [error, setError] = useState(null);
@@ -89,13 +89,6 @@ export default function CompleteProfilePage() {
           onChange={(e) => setReferralCode(e.target.value)}
         />
 
-        <label>
-          I am a:{" "}
-          <select value={role} onChange={(e) => setRole(e.target.value)}>
-            <option value="student">Student</option>
-            <option value="tutor">Tutor</option>
-          </select>
-        </label>
 
         {error && <p style={{ color: "red" }}>{error}</p>}
 

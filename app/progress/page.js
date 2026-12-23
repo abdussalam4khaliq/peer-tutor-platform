@@ -32,7 +32,6 @@ export default async function ProgressPage() {
     { data: reviewed },
     { count: uploadsAdded },
     { count: contributionCount },
-    { data: legacy },
   ] = await Promise.all([
     supabase.rpc("current_user_school_id"),
     supabase.from("student_stats").select("total_exp, current_streak, longest_streak").eq("student_id", user.id).maybeSingle(),
@@ -49,11 +48,6 @@ export default async function ProgressPage() {
       .eq("uploader_id", user.id)
       .eq("status", "done"),
     supabase.from("note_contributions").select("id", { count: "exact", head: true }).eq("contributor_id", user.id),
-    supabase
-      .from("enrollments")
-      .select("id, course_id, course:courses(id, code, title)")
-      .eq("student_id", user.id)
-      .order("created_at", { ascending: false }),
   ]);
 
   let courses = [];
@@ -136,7 +130,6 @@ export default async function ProgressPage() {
 
   const days = Array.from({ length: 28 }, (_, i) => dayKey(Date.now() - (27 - i) * DAY_MS));
   const activeCount = days.filter((d) => activeDays.has(d)).length;
-  const legacyList = (legacy || []).filter((e) => e.course);
 
   return (
     <main className="app-container app-container--wide">
@@ -276,18 +269,6 @@ export default async function ProgressPage() {
         </p>
       )}
 
-      {legacyList.length > 0 && (
-        <>
-          <h2>Earlier courses</h2>
-          {legacyList.map((e) => (
-            <div key={e.id} className="card">
-              <a href={`/progress/${e.course_id}`}>
-                {e.course.code} — {e.course.title}
-              </a>
-            </div>
-          ))}
-        </>
-      )}
     </main>
   );
 }
