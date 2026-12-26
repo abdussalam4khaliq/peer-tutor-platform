@@ -28,20 +28,27 @@ export default function GroupsPage() {
   }
 
   return (
-    <main className="section">
+    <>
       <h1>Study groups</h1>
+      <p className="lede-sm">Small groups of up to 10 coursemates who test, track and push each other.</p>
       {error && <p role="alert">{error}</p>}
-      {groups.map((g) => <p key={g.id}><a href={`/groups/${g.id}`}>{g.name}</a></p>)}
+      {groups.map((g) => (
+        <div key={g.id} className="card action-row"><strong>{g.name}</strong><a className="btn btn-sm" href={`/groups/${g.id}`}>Open</a></div>
+      ))}
       <h2>Join a group</h2>
-      <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Invite code" />{" "}
+      <div className="card">
+      <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Invite code" />
       <button className="btn btn-sm" disabled={!code} onClick={() => enter({ p_code: code })}>Join</button>
+      </div>
       <h2>Start a group</h2>
+      <div className="card">
       <select value={course} onChange={(e) => setCourse(e.target.value)}>
         <option value="">Choose a course</option>
         {courses.map((c) => <option key={c.id} value={c.id}>{c.code}</option>)}
-      </select>{" "}
-      <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Group name" maxLength={40} />{" "}
+      </select>
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Group name" maxLength={40} />
       <button className="btn btn-sm" disabled={!course || name.trim().length < 2} onClick={() => enter({ p_course: course, p_name: name })}>Create</button>
-    </main>
+      </div>
+    </>
   );
 }

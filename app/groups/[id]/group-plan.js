@@ -35,15 +35,15 @@ export default function GroupPlan({ groupId }) {
       {plan.days_to_exam >= 0 && plan.exam_date && <p>Exam in {plan.days_to_exam} {plan.days_to_exam === 1 ? "day" : "days"}</p>}
       {plan.goal_topics && <p>Pass the first {plan.goal_topics} topics{plan.goal_due && ` by ${new Date(plan.goal_due).toLocaleDateString()}`}</p>}
       {message && <p role="status">{message}</p>}
-      <ul>
+      <ul className="card" style={{ paddingLeft: 36 }}>
         {(plan.members || []).map((m) => (
           <li key={m.id}>
             {m.name}{plan.goal_topics && `: ${m.done} of ${plan.goal_topics}`}{" "}
-            {m.quiet && !m.me && <button onClick={() => call("group_nudge", { p_group: groupId, p_to: m.id }, "Nudge sent")}>Nudge</button>}
+            {m.quiet && !m.me && <button className="btn btn-sm btn-outline" onClick={() => call("group_nudge", { p_group: groupId, p_to: m.id }, "Nudge sent")}>Nudge</button>}
           </li>
         ))}
       </ul>
-      <details>
+      <details className="card">
         <summary>Set goal and exam date</summary>
         {field("topics", "Number of topics", "number")}
         {field("due", "Finish by", "date")}

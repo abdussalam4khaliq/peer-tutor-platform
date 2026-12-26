@@ -8,7 +8,7 @@ function Compose({ label, onSend }) {
   return (
     <div>
       <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={label} maxLength={2000} rows={2} style={{ width: "100%" }} />
-      <button className="btn btn-sm" disabled={text.trim().length < 3} onClick={async () => { if (await onSend(text)) setText(""); }}>{label}</button>
+      <button className="btn btn-sm" style={{ margin: "6px 0 12px" }} disabled={text.trim().length < 3} onClick={async () => { if (await onSend(text)) setText(""); }}>{label}</button>
     </div>
   );
 }
@@ -38,16 +38,16 @@ export default function ForumPage() {
   const post = (p) => (
     <div>
       <p style={{ whiteSpace: "pre-wrap", margin: "8px 0 4px" }}>{p.body}</p>
-      <small>
+      <small style={{ color: "var(--ink-600)" }}>
         {p.name} · {new Date(p.created_at).toLocaleString()}{" "}
-        <button onClick={() => call("forum_report", { p_post: p.id })}>Report</button>{" "}
-        {p.can_delete && <button onClick={() => window.confirm("Delete this post?") && call("forum_delete", { p_post: p.id })}>Delete</button>}
+        <button className="btn btn-sm btn-outline" onClick={() => call("forum_report", { p_post: p.id })}>Report</button>{" "}
+        {p.can_delete && <button className="btn btn-sm btn-outline" onClick={() => window.confirm("Delete this post?") && call("forum_delete", { p_post: p.id })}>Delete</button>}
       </small>
     </div>
   );
 
   return (
-    <main className="section">
+    <>
       <p><a href={`/notes/${courseId}`}>← Back to notes</a></p>
       <h1>Course forum</h1>
       {error && <p role="alert">{error}</p>}
@@ -56,9 +56,9 @@ export default function ForumPage() {
         <>
           <Compose label="Ask a question" onSend={send(null)} />
           {posts.filter((p) => !p.parent_id).map((q) => (
-            <article key={q.id} className="tile-card" style={{ marginTop: 16 }}>
+            <article key={q.id} className="card">
               {post(q)}
-              <div style={{ marginLeft: 20 }}>
+              <div style={{ marginTop: 12, paddingLeft: 14, borderLeft: "2px solid var(--rule)" }}>
                 {posts.filter((r) => r.parent_id === q.id).reverse().map((r) => <div key={r.id}>{post(r)}</div>)}
                 <Compose label="Reply" onSend={send(q.id)} />
               </div>
@@ -66,6 +66,6 @@ export default function ForumPage() {
           ))}
         </>
       )}
-    </main>
+    </>
   );
 }

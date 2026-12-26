@@ -26,22 +26,22 @@ export default function GroupPage() {
     await load();
   }
 
-  if (!group) return <main className="section"><p>{error || "Loading…"}</p></main>;
+  if (!group) return <><p>{error || "Loading…"}</p></>;
   const { test } = group;
 
   return (
-    <main className="section">
+    <>
       <h1>{group.name}</h1>
-      <p>Invite code: <strong>{group.code}</strong> · <a href={`/groups?code=${group.code}`}>invite link</a> (copy and share)</p>
+      <p className="lede-sm">Invite code: <strong>{group.code}</strong> · <a href={`/groups?code=${group.code}`}>invite link</a> (copy and share)</p>
       {error && <p role="alert">{error}</p>}
 
       <GroupPlan groupId={id} />
 
       <h2>This week</h2>
-      <ol>{(group.board || []).map((m, i) => <li key={i}>{m.name}: {m.points} points</li>)}</ol>
+      <ol className="card" style={{ paddingLeft: 36 }}>{(group.board || []).map((m, i) => <li key={i}>{m.name}: {m.points} points</li>)}</ol>
 
       <h2>Weak spots</h2>
-      {group.weak ? <ul>{group.weak.map((w) => <li key={w.title}>{w.title} (group average {w.score}%)</li>)}</ul> : <p>None yet.</p>}
+      {group.weak ? <ul className="card" style={{ paddingLeft: 36 }}>{group.weak.map((w) => <li key={w.title}>{w.title} (group average {w.score}%)</li>)}</ul> : <p>None yet.</p>}
 
       <h2>Group test</h2>
       {!test && (
@@ -58,11 +58,11 @@ export default function GroupPage() {
       {test && test.mine === null && (
         <>
           {test.questions.map((q, i) => (
-            <fieldset key={i}>
+            <fieldset key={i} className="card">
               <legend>{q.question}</legend>
               {q.options.map((o, j) => (
                 <label key={j} style={{ display: "block" }}>
-                  <input type="radio" name={`q${i}`} checked={answers[i] === j} onChange={() => setAnswers({ ...answers, [i]: j })} /> {o}
+                  <input type="radio" style={{ width: "auto" }} name={`q${i}`} checked={answers[i] === j} onChange={() => setAnswers({ ...answers, [i]: j })} /> {o}
                 </label>
               ))}
             </fieldset>
@@ -73,7 +73,7 @@ export default function GroupPage() {
 
       <VoiceNotes groupId={id} />
 
-      <p><button className="btn-secondary" onClick={async () => { await createClient().rpc("group_leave", { p_group: id }); window.location.href = "/groups"; }}>Leave group</button></p>
-    </main>
+      <p><button className="btn btn-sm btn-outline" onClick={async () => { await createClient().rpc("group_leave", { p_group: id }); window.location.href = "/groups"; }}>Leave group</button></p>
+    </>
   );
 }

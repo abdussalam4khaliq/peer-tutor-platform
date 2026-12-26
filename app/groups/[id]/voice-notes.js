@@ -59,12 +59,12 @@ export default function VoiceNotes({ groupId }) {
         </>
       )}
       {(data.notes || []).map((n) => (
-        <div key={n.id} style={{ marginTop: 12 }}>
+        <div key={n.id} className="card">
           <small>{n.name}{n.topic && ` explains ${n.topic}`} · {new Date(n.at).toLocaleString()}</small>
           <audio controls preload="none" src={`/api/voice?id=${n.id}`} style={{ display: "block", maxWidth: "100%" }} />
           {n.mine
-            ? <button onClick={() => send(`/api/voice?id=${n.id}`, { method: "DELETE" })}>Delete</button>
-            : <button onClick={() => window.confirm("Report this voice note?") && send(`/api/voice?id=${n.id}&report=1`, { method: "DELETE" })}>Report</button>}
+            ? <button className="btn btn-sm btn-outline" onClick={() => send(`/api/voice?id=${n.id}`, { method: "DELETE" })}>Delete</button>
+            : <button className="btn btn-sm btn-outline" onClick={() => window.confirm("Report this voice note?") && send(`/api/voice?id=${n.id}&report=1`, { method: "DELETE" })}>Report</button>}
         </div>
       ))}
     </section>
