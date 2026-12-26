@@ -233,6 +233,7 @@ export default async function DashboardPage() {
         {isAdmin && <a href="/admin">Admin panel</a>}
         <a href="/notes">School notes</a>
         <a href="/planner">Study planner</a>
+        <a href="/groups">Study groups</a>
         <a href="/progress">My progress</a>
         <a href="/premium">Premium</a>
         <a href="/leaderboards">Leaderboards</a>
