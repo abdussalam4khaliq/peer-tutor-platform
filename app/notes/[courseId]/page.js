@@ -186,6 +186,7 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
       <h1>
         {course.code} — {course.title}
       </h1>
+      <p><a className="btn-secondary" href={`/notes/${course.id}/forum`}>Course forum</a></p>
       <p style={{ color: "var(--ink-600)" }}>
         Notes built from uploads by students at your school
         {contributorCount > 0 ? ` · ${contributorCount} contributor${contributorCount === 1 ? "" : "s"}` : ""}

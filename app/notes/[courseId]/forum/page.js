@@ -1,0 +1,71 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+
+function Compose({ label, onSend }) {
+  const [text, setText] = useState("");
+  return (
+    <div>
+      <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={label} maxLength={2000} rows={2} style={{ width: "100%" }} />
+      <button className="btn btn-sm" disabled={text.trim().length < 3} onClick={async () => { if (await onSend(text)) setText(""); }}>{label}</button>
+    </div>
+  );
+}
+
+export default function ForumPage() {
+  const { courseId } = useParams();
+  const [posts, setPosts] = useState(null);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    const { data, error } = await createClient().rpc("forum_list", { p_course: courseId });
+    if (error) setError(error.message);
+    else setPosts(data);
+  }, [courseId]);
+  useEffect(() => { load(); }, [load]);
+
+  async function call(fn, args) {
+    setError("");
+    const { error } = await createClient().rpc(fn, args);
+    if (error) { setError(error.message); return false; }
+    await load();
+    return true;
+  }
+
+  const send = (parent) => (body) => call("forum_post", { p_course: courseId, p_body: body, p_parent: parent });
+
+  const post = (p) => (
+    <div>
+      <p style={{ whiteSpace: "pre-wrap", margin: "8px 0 4px" }}>{p.body}</p>
+      <small>
+        {p.name} · {new Date(p.created_at).toLocaleString()}{" "}
+        <button onClick={() => call("forum_report", { p_post: p.id })}>Report</button>{" "}
+        {p.can_delete && <button onClick={() => window.confirm("Delete this post?") && call("forum_delete", { p_post: p.id })}>Delete</button>}
+      </small>
+    </div>
+  );
+
+  return (
+    <main className="section">
+      <p><a href={`/notes/${courseId}`}>← Back to notes</a></p>
+      <h1>Course forum</h1>
+      {error && <p role="alert">{error}</p>}
+      {!posts && !error && <p>Loading…</p>}
+      {posts && (
+        <>
+          <Compose label="Ask a question" onSend={send(null)} />
+          {posts.filter((p) => !p.parent_id).map((q) => (
+            <article key={q.id} className="tile-card" style={{ marginTop: 16 }}>
+              {post(q)}
+              <div style={{ marginLeft: 20 }}>
+                {posts.filter((r) => r.parent_id === q.id).reverse().map((r) => <div key={r.id}>{post(r)}</div>)}
+                <Compose label="Reply" onSend={send(q.id)} />
+              </div>
+            </article>
+          ))}
+        </>
+      )}
+    </main>
+  );
+}
