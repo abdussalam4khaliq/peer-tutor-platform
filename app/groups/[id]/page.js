@@ -11,11 +11,14 @@ export default function GroupPage() {
   const [topic, setTopic] = useState("");
   const [answers, setAnswers] = useState({});
   const [error, setError] = useState("");
+  const [paused, setPaused] = useState(false);
 
   const load = useCallback(async () => {
     const { data, error } = await createClient().rpc("group_view", { p_group: id });
-    if (error) setError(error.message);
-    else setGroup(data);
+    if (!error) return setGroup(data);
+    const { data: isPaused } = await createClient().rpc("group_is_paused", { p_group: id });
+    if (isPaused) setPaused(true);
+    else setError(error.message);
   }, [id]);
   useEffect(() => { load(); }, [load]);
 
@@ -26,6 +29,16 @@ export default function GroupPage() {
     await load();
   }
 
+  if (paused) return (
+    <>
+      <h1>This group is paused</h1>
+      <p className="lede-sm">No member has Premium for this course right now. Your scores and history are saved, and the group comes back as soon as anyone in it subscribes.</p>
+      <div className="action-row">
+        <a className="btn btn-sm" href="/premium">Get Premium</a>
+        <button className="btn btn-sm btn-outline" onClick={async () => { await createClient().rpc("group_leave", { p_group: id }); window.location.href = "/groups"; }}>Leave group</button>
+      </div>
+    </>
+  );
   if (!group) return <><p>{error || "Loading…"}</p></>;
   const { test } = group;
 

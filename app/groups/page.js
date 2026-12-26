@@ -41,6 +41,7 @@ export default function GroupsPage() {
       <button className="btn btn-sm" disabled={!code} onClick={() => enter({ p_code: code })}>Join</button>
       </div>
       <h2>Start a group</h2>
+      <p className="lede-sm">Creating a group needs <a href="/premium">Premium</a> for that course. Your coursemates can join free.</p>
       <div className="card">
       <select value={course} onChange={(e) => setCourse(e.target.value)}>
         <option value="">Choose a course</option>
