@@ -17,6 +17,7 @@ function buildNav(profile) {
     items: [
       { href: "/notes", label: "School notes" },
       { href: "/planner", label: "Study planner" },
+      { href: "/groups", label: "Study groups" },
       { href: "/premium", label: "Premium" },
       { href: "/progress", label: "My progress" },
       {
