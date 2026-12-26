@@ -1,3 +1,4 @@
+import GettingStarted from "@/components/getting-started";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import AppHeader from "@/components/app-header";
@@ -165,6 +166,8 @@ export default async function DashboardPage() {
           </div>
         </section>
       )}
+
+      {!isAdmin && <GettingStarted />}
 
       {/* ---------- learning ---------- */}
       {!isAdmin && (

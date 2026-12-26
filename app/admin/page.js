@@ -101,6 +101,7 @@ export default async function AdminPage() {
           badge={n(accountReports, "open")}
         />
         <Card href="/admin/content-reports" title="Forum and voice reports" text="Reported forum posts and voice notes." />
+        <Card href="/admin/tasks" title="Reward tasks" text="Timed tasks that earn students premium days." />
         <Card href="/admin/bug-reports" title="Bug reports" text="Bugs and requests from users." badge={n(bugs, "open")} />
       </div>
 
