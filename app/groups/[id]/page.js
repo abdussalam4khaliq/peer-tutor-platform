@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import GroupPlan from "./group-plan";
 import VoiceNotes from "./voice-notes";
 
 export default function GroupPage() {
@@ -33,6 +34,8 @@ export default function GroupPage() {
       <h1>{group.name}</h1>
       <p>Invite code: <strong>{group.code}</strong> · <a href={`/groups?code=${group.code}`}>invite link</a> (copy and share)</p>
       {error && <p role="alert">{error}</p>}
+
+      <GroupPlan groupId={id} />
 
       <h2>This week</h2>
       <ol>{(group.board || []).map((m, i) => <li key={i}>{m.name}: {m.points} points</li>)}</ol>
