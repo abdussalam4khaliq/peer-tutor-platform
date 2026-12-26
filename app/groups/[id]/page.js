@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import VoiceNotes from "./voice-notes";
 
 export default function GroupPage() {
   const { id } = useParams();
@@ -66,6 +67,8 @@ export default function GroupPage() {
           <button className="btn" onClick={() => call("group_test_submit", { p_test: test.id, p_answers: test.questions.map((_, i) => answers[i] ?? null) })}>Submit</button>
         </>
       )}
+
+      <VoiceNotes groupId={id} />
 
       <p><button className="btn-secondary" onClick={async () => { await createClient().rpc("group_leave", { p_group: id }); window.location.href = "/groups"; }}>Leave group</button></p>
     </main>
