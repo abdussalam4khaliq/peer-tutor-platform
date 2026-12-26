@@ -7,7 +7,7 @@ export default function PrivacyPage() {
     <main className="app-container" style={{ maxWidth: 720 }}>
       <p><a href="/">← Back to Coursemate</a></p>
       <h1>Privacy Policy</h1>
-      <p className="lede-sm">Last updated: November 2026</p>
+      <p className="lede-sm">Last updated: December 2026</p>
 
       <div className="prose">
         <h2>1. What we collect</h2>
@@ -31,6 +31,9 @@ export default function PrivacyPage() {
         <ul>
           <li>Your name and activity in forums/leaderboards are visible to other users at your school, as part of normal platform use</li>
           <li>Your payout bank details are visible only to you and to Admins where needed to resolve a payout issue — never to other students or Tutors. They are shared with Paystack to verify the account and send your earnings to it</li>
+          <li>Forum posts are visible to students at your school. Study group members see each other&apos;s names, scores, progress and voice notes</li>
+          <li>Voice notes are deleted after 3 days. A reported one is kept until an Admin reviews it</li>
+          <li>Someone whose invite link you used can see your first name, when you joined, whether you have paid for Premium and the days they earned from it</li>
           <li>Screenshots you submit in a report are visible only to you and Admins</li>
           <li>Admins can view account details as needed for moderation and support</li>
         </ul>

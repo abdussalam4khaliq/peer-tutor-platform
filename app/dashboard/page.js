@@ -1,3 +1,4 @@
+import ReferralList from "@/components/referral-list";
 import GettingStarted from "@/components/getting-started";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -257,6 +258,7 @@ export default async function DashboardPage() {
         </p>
       </div>
       <ReferralShare referralCode={profile.referral_code} />
+      <ReferralList />
     </main>
   );
 }

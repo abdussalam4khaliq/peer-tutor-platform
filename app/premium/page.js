@@ -54,7 +54,7 @@ export default async function PremiumPage({ searchParams }) {
           </li>
           <li>
             <strong>Premium:</strong> retake tests as often as you like with new questions, a personal AI review of
-            what you missed, and more uploads each month.
+            what you missed, more uploads each month, and the ability to create study groups.
           </li>
         </ul>
       </div>

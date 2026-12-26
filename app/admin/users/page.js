@@ -1,3 +1,4 @@
+import ReferralList from "@/components/referral-list";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -160,6 +161,7 @@ export default async function AdminUsersPage({ searchParams }) {
       {detail && (
         <>
           <h2>{detail.person.full_name || "Unnamed"}</h2>
+          <ReferralList profileId={detail.person.id} />
           <div className="card">
             <div className="field-row">
               <span className="field-row__label">Email</span>
