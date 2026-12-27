@@ -6,6 +6,7 @@ const nextConfig = {
     return [
       to("/courses/:path*", "/notes"),
       to("/progress/:courseId", "/progress"),
+      to("/request-course", "/notes"),
       to("/payment-info", "/premium"),
       to("/payment/:path*", "/premium"),
       to("/tutor/:path*", "/dashboard"),

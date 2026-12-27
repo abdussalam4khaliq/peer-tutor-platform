@@ -39,7 +39,6 @@ function buildNav(profile) {
 
   const account = [
     { href: "/profile", label: "Profile" },
-    { href: "/request-course", label: "Request a course" },
     { href: "/report", label: "Report a user" },
     { href: "/report-bug", label: "Report a bug" },
     { href: SUPPORT_MAILTO, label: "Contact support" },
