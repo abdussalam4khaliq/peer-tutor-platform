@@ -211,6 +211,7 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
       )}
 
       <section id="add-notes" style={{ marginTop: 32 }}>
+        <p><a className="btn-secondary" href={`/notes/${course.id}/past-questions`}>Past questions</a></p>
         <h2>Add your notes</h2>
         <p className="lede-sm">Your notes are shared with your school. They may also be combined, without your name, into a universal note for students of the same course at other schools.</p>
         <UploadForm courseId={course.id} remaining={remaining ?? 0} pdfWeight={Number(pdfWeight) || 3} premium={isPremium} />
