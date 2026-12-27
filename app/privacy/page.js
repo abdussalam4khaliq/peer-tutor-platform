@@ -35,6 +35,7 @@ export default function PrivacyPage() {
           <li>Voice notes are deleted after 3 days. A reported one is kept until an Admin reviews it</li>
           <li>Someone whose invite link you used can see your first name, when you joined, whether you have paid for Premium and the days they earned from it</li>
           <li>On an all-schools forum, students at other schools can see your first name, school and posts</li>
+          <li>Text from notes you upload may be combined, without your name, into a universal note read by students at other schools</li>
           <li>Screenshots you submit in a report are visible only to you and Admins</li>
           <li>Admins can view account details as needed for moderation and support</li>
         </ul>

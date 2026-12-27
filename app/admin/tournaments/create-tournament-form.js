@@ -86,7 +86,6 @@ export default function CreateTournamentForm() {
         For
         <select value={roleContext} onChange={(e) => setRoleContext(e.target.value)}>
           <option value="student">Students</option>
-          <option value="tutor">Tutors</option>
         </select>
       </label>
 
