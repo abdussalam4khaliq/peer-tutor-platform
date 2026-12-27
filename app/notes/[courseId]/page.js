@@ -187,6 +187,7 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
         {course.code} — {course.title}
       </h1>
       <p><a className="btn-secondary" href={`/notes/${course.id}/forum`}>Course forum</a>{" "}
+        <a className="btn-secondary" href={`/notes/${course.id}/mock`}>Mock exam</a>{" "}
         {course.global_course_id && <a className="btn-secondary" href={`/notes/${course.id}/universal`}>All-schools forum</a>}{" "}
         {course.global_course_id && <a className="btn-secondary" href={`/notes/${course.id}/universal-note`}>Universal note</a>}</p>
       <p style={{ color: "var(--ink-600)" }}>
