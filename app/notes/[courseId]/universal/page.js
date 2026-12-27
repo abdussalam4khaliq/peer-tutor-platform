@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import WrongLinkButton from "@/components/wrong-link-button";
 import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -51,6 +52,7 @@ export default function ForumPage() {
     <>
       <p><a href={`/notes/${courseId}`}>← Back to notes</a></p>
       <h1>All-schools forum</h1>
+      {premium && <WrongLinkButton courseId={courseId} />}
       {posts && !premium && <p className="lede-sm">You can read everything and ask one question a week. <a href={`/premium?course=${courseId}`}>Get Premium</a> to reply and ask freely.</p>}
       {error && <p role="alert">{error}</p>}
       {!posts && !error && <p>Loading…</p>}

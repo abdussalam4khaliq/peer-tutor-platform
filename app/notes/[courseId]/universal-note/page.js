@@ -1,3 +1,4 @@
+import WrongLinkButton from "@/components/wrong-link-button";
 import { createClient } from "@/lib/supabase/server";
 import { sanitizeHtml } from "@/lib/sanitize";
 
@@ -19,6 +20,7 @@ export default async function UniversalNotePage({ params }) {
           <div className="prose" dangerouslySetInnerHTML={{ __html: sanitizeHtml(t.body) }} />
         </details>
       ))}
+      {data?.allowed && data.topics.length > 0 && <WrongLinkButton courseId={courseId} />}
     </>
   );
 }
