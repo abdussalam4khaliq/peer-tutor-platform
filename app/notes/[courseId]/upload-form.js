@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 const MAX_BYTES = 10 * 1024 * 1024; // matches the storage bucket limit
+const PREMIUM_PDF_BYTES = 60 * 1024 * 1024; // split into parts before upload
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
 const MAX_EDGE = 2000; // longest side of a photo after shrinking, in pixels
@@ -44,7 +45,7 @@ async function shrinkImage(file) {
   }
 }
 
-export default function UploadForm({ courseId, remaining, pdfWeight = 3 }) {
+export default function UploadForm({ courseId, remaining, pdfWeight = 3, premium = false }) {
   const router = useRouter();
   const supabase = createClient();
   const inputRef = useRef(null);
@@ -54,10 +55,11 @@ export default function UploadForm({ courseId, remaining, pdfWeight = 3 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
-  function handlePick(e) {
+  async function handlePick(e) {
     setError(null);
     setResults([]);
-    const picked = Array.from(e.target.files || []);
+    let picked = Array.from(e.target.files || []);
+    setFiles([]);
 
     const bad = picked.find((f) => !EXTENSIONS[f.type]);
     if (bad) {
@@ -65,16 +67,30 @@ export default function UploadForm({ courseId, remaining, pdfWeight = 3 }) {
       setFiles([]);
       return;
     }
-    const tooBig = picked.find((f) => f.size > MAX_BYTES && f.type === "application/pdf");
+    const tooBig = picked.find((f) => f.size > (premium ? PREMIUM_PDF_BYTES : MAX_BYTES) && f.type === "application/pdf");
     if (tooBig) {
-      setError(`"${tooBig.name}" is over 10 MB. Try a smaller PDF, or upload photos of the pages instead.`);
+      setError(`"${tooBig.name}" is over ${premium ? "60 MB. Try a smaller PDF" : "10 MB. Premium members can upload bigger PDFs, or try photos of the pages"}.`);
       setFiles([]);
       return;
+    }
+    if (premium) {
+      setBusy(true);
+      try {
+        const { splitPdf } = await import("./split-pdf");
+        const parts = [];
+        for (const f of picked) parts.push(...(f.type === "application/pdf" ? await splitPdf(f, MAX_BYTES) : [f]));
+        picked = parts;
+      } catch (err) {
+        setError(err.message);
+        return;
+      } finally {
+        setBusy(false);
+      }
     }
     const weight = picked.reduce((n, f) => n + (f.type === "application/pdf" ? pdfWeight : 1), 0);
     if (weight > remaining) {
       setError(
-        `That would use ${weight} of your uploads (a PDF counts as ${pdfWeight}), but you have ${remaining} left this month.`
+        `That would use ${weight} of your uploads (each PDF or 15-page part counts as ${pdfWeight}), but you have ${remaining} left this month.`
       );
       setFiles([]);
       return;
@@ -158,9 +174,11 @@ export default function UploadForm({ courseId, remaining, pdfWeight = 3 }) {
       </label>
       <input id="note-files" ref={inputRef} type="file" accept={ACCEPT} multiple onChange={handlePick} disabled={busy} />
       <p style={{ fontSize: 14, color: "var(--ink-600)", margin: 0 }}>
-        JPG, PNG, WEBP or PDF, up to 10 MB each. You have {remaining} upload{remaining === 1 ? "" : "s"} left this
-        month. A PDF counts as {pdfWeight} uploads and should be about 20 pages or fewer, so photos of single pages
-        are the best value. Use clear, well-lit photos with the writing in focus.
+        JPG, PNG, WEBP or PDF. You have {remaining} upload{remaining === 1 ? "" : "s"} left this month.{" "}
+        {premium
+          ? `PDFs up to 60 MB are split into parts of 15 pages, and each part counts as ${pdfWeight} uploads.`
+          : `Files up to 10 MB. A PDF counts as ${pdfWeight} uploads and should be about 20 pages or fewer. Premium splits bigger ones for you.`}
+        {files.length > 0 && ` Ready: ${files.length} file${files.length === 1 ? "" : "s"}, using ${files.reduce((n, f) => n + (f.type === "application/pdf" ? pdfWeight : 1), 0)} uploads.`}
       </p>
 
       {error && <p style={{ color: "red", margin: 0 }}>{error}</p>}
@@ -187,7 +205,7 @@ export default function UploadForm({ courseId, remaining, pdfWeight = 3 }) {
       )}
 
       <button type="submit" className="btn btn-sm" disabled={busy || files.length === 0} style={{ alignSelf: "flex-start" }}>
-        {busy ? "Uploading..." : files.length > 1 ? `Upload ${files.length} files` : "Upload"}
+        {busy ? "Working..." : files.length > 1 ? `Upload ${files.length} files` : "Upload"}
       </button>
     </form>
   );

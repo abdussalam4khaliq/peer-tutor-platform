@@ -8,7 +8,7 @@ export default function ReferralShare({ referralCode }) {
   if (!referralCode) return null;
 
   const link = typeof window !== "undefined" ? `${window.location.origin}/signup?ref=${referralCode}` : "";
-  const message = `Hey! I've been using Coursemate to study with notes from students who already aced my courses — thought you'd find it useful too. Sign up with my link: ${link}`;
+  const message = `I study on Coursemate. It turns lecture notes shared by students at our school into topics, practice tests and flashcards, with a study planner and study groups. Join free with my link: ${link}`;
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
 
   async function handleCopy() {

@@ -209,7 +209,7 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
 
       <section id="add-notes" style={{ marginTop: 32 }}>
         <h2>Add your notes</h2>
-        <UploadForm courseId={course.id} remaining={remaining ?? 0} pdfWeight={Number(pdfWeight) || 3} />
+        <UploadForm courseId={course.id} remaining={remaining ?? 0} pdfWeight={Number(pdfWeight) || 3} premium={isPremium} />
 
         {(uploads || []).length > 0 && (
           <>
