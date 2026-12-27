@@ -91,7 +91,7 @@ Deno.serve(async (req: Request) => {
   const secret = Deno.env.get("NOTE_WORKER_SECRET");
   if (!secret || req.headers.get("x-worker-secret") !== secret) return new Response("Forbidden", { status: 403 });
   const deadline = Date.now() + 40_000;
-  const courses: any[] = check(await db.from("school_courses").select("global_course_id, school_id, school_topics(id, title, body, hidden)").not("global_course_id", "is", null));
+  const courses: any[] = check(await db.from("school_courses").select("global_course_id, school_id, school_topics(id, title, body, hidden)").not("global_course_id", "is", null).eq("note_linked", true));
   const shared = new Map<string, { schools: Set<string>; topics: any[] }>();
   for (const c of courses) {
     const entry = shared.get(c.global_course_id) ?? { schools: new Set(), topics: [] };
