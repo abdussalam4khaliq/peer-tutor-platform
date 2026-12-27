@@ -31,7 +31,7 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
   // Row level security only returns courses from the student's own school.
   const { data: course } = await supabase
     .from("school_courses")
-    .select("id, code, title")
+    .select("global_course_id, id, code, title")
     .eq("id", courseId)
     .maybeSingle();
   if (!course) notFound();
@@ -186,7 +186,8 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
       <h1>
         {course.code} — {course.title}
       </h1>
-      <p><a className="btn-secondary" href={`/notes/${course.id}/forum`}>Course forum</a></p>
+      <p><a className="btn-secondary" href={`/notes/${course.id}/forum`}>Course forum</a>{" "}
+        {course.global_course_id && <a className="btn-secondary" href={`/notes/${course.id}/universal`}>All-schools forum</a>}</p>
       <p style={{ color: "var(--ink-600)" }}>
         Notes built from uploads by students at your school
         {contributorCount > 0 ? ` · ${contributorCount} contributor${contributorCount === 1 ? "" : "s"}` : ""}

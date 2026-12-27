@@ -59,6 +59,16 @@ export default async function ContentReportsPage() {
         </div>
       ))}
 
+      <h2>All-schools forum</h2>
+      {!data.shared?.length && <p>Nothing reported.</p>}
+      {(data.shared || []).map((p) => (
+        <div key={p.id} className="card">
+          <p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
+          <p><small>{p.name} · {p.course} · {formatDateTime(p.at)}</small></p>
+          <Actions kind="shared" id={p.id} />
+        </div>
+      ))}
+
       <h2>Voice notes</h2>
       {data.voice.length === 0 && <p>Nothing reported.</p>}
       {data.voice.map((n) => (
