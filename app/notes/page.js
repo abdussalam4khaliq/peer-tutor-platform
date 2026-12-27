@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import AppHeader from "@/components/app-header";
+import CourseList from "./course-list";
 import NewCourseForm from "./new-course-form";
 import AutoRefresh from "./auto-refresh";
 import { formatDate } from "@/lib/format";
@@ -49,6 +50,8 @@ export default async function NotesPage() {
         .limit(10),
       supabase.rpc("my_premium_overview"),
     ]);
+  const { data: mineIds } = await supabase.rpc("my_department_course_ids");
+  const mine = new Set(mineIds || []);
   const passCourseIds = new Set([
     ...(overview?.owned || []).flatMap((s) => s.courses.map((c) => c.id)),
     ...(overview?.memberships || []).flatMap((s) => s.courses.map((c) => c.id)),
@@ -106,27 +109,9 @@ export default async function NotesPage() {
       <h2>Courses at your school</h2>
       {(!courses || courses.length === 0) && <p>No courses yet at your school. Add the first one below.</p>}
 
-      <ul style={{ listStyle: "none", padding: 0 }}>
-        {(courses || []).map((c) => {
-          const n = topicCounts.get(c.id) || 0;
-          return (
-            <li key={c.id} className="card">
-              <strong>
-                {c.code} — {c.title}
-              </strong>
-              <div style={{ fontSize: 14, color: "var(--ink-600)", margin: "4px 0 10px" }}>
-                {n > 0 ? `${n} topic${n === 1 ? "" : "s"} of notes from your schoolmates` : "No notes yet"}
-              </div>
-              <div className="action-row" style={{ alignItems: "center" }}>
-                <span className={`badge ${n > 0 ? "badge-green" : "badge-grey"}`}>
-                  {n > 0 ? "Notes available" : "Be the first to add notes"}
-                </span>
-                <a href={`/notes/${c.id}`}>{n > 0 ? "Open notes →" : "Add notes →"}</a>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+      {courses?.length > 0 && (
+        <CourseList courses={courses.map((c) => ({ ...c, topics: topicCounts.get(c.id) || 0, mine: mine.has(c.id) }))} />
+      )}
 
       <h2>Add a course</h2>
       <p className="lede-sm">Can&apos;t find your course? Add it with the code your school uses.</p>
