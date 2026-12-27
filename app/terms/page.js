@@ -76,7 +76,9 @@ export default function TermsPage() {
         <p>
           Only upload material you have the right to share. You keep any rights you have in what you
           upload, and you give Coursemate a licence to store, process (including with AI), adapt and
-          show it to other users on the platform.
+          show it to other users on the platform. This includes combining it, without your name, with
+          material from other schools into a universal course note, including material uploaded before
+          December 2026.
         </p>
 
         <h2>8. Reports and moderation</h2>
