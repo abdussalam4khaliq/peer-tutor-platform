@@ -154,8 +154,8 @@ export default async function DashboardPage() {
       {!isAdmin && (
         <section className="dash-stats" aria-label="Your stats">
           <div className="stat-tile">
-            <span className="stat-tile__label">Total EXP</span>
-            <span className="stat-tile__value">{formatPoints(stats?.total_exp || 0)}</span>
+            <span className="stat-tile__label">EXP this week</span>
+            <span className="stat-tile__value">{formatPoints(stats?.period_exp || 0)}</span>
           </div>
           <div className="stat-tile">
             <span className="stat-tile__label">Day streak</span>

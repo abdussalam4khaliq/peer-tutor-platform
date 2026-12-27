@@ -65,7 +65,7 @@ export default function LeaderboardTabs({ departmentId, facultyId, schoolId }) {
             <span className="field-row__value">#{myRank.rnk} of {myRank.total_participants}</span>
           </div>
           <div className="field-row">
-            <span className="field-row__label">Your EXP</span>
+            <span className="field-row__label">Your EXP this week</span>
             <span className="field-row__value">{myRank.total_exp}</span>
           </div>
           <div className="field-row">
@@ -82,7 +82,7 @@ export default function LeaderboardTabs({ departmentId, facultyId, schoolId }) {
       {!loading && rows.map((r) => (
         <div key={r.student_id} className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span><strong>#{r.rnk}</strong> {r.full_name}</span>
-          <span>{r.total_exp} EXP · 🔥 {r.current_streak}</span>
+          <span>{r.total_exp} EXP this week · 🔥 {r.current_streak}</span>
         </div>
       ))}
     </div>

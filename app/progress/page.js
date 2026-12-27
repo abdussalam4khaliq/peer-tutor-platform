@@ -34,7 +34,7 @@ export default async function ProgressPage() {
     { count: contributionCount },
   ] = await Promise.all([
     supabase.rpc("current_user_school_id"),
-    supabase.from("student_stats").select("total_exp, current_streak, longest_streak").eq("student_id", user.id).maybeSingle(),
+    supabase.from("student_stats").select("period_exp, total_exp, current_streak, longest_streak").eq("student_id", user.id).maybeSingle(),
     supabase.from("exp_ledger").select("created_at").eq("profile_id", user.id).gte("created_at", since).limit(2000),
     supabase
       .from("flashcard_progress")
@@ -138,8 +138,9 @@ export default async function ProgressPage() {
 
       <div className="stat-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12 }}>
         <div className="stat-tile">
-          <div className="stat-tile__label">EXP</div>
-          <div className="stat-tile__value">{formatPoints(stats?.total_exp || 0)}</div>
+          <div className="stat-tile__label">EXP this week</div>
+          <div className="stat-tile__value">{formatPoints(stats?.period_exp || 0)}</div>
+          <small>{formatPoints(stats?.total_exp || 0)} all time</small>
         </div>
         <div className="stat-tile">
           <div className="stat-tile__label">Streak</div>
