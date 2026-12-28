@@ -1,5 +1,6 @@
 "use client";
 
+import PasswordInput from "@/components/password-input";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -50,9 +51,8 @@ export default function LoginPage() {
           onChange={(e) => setEmail(e.target.value)}
           required
         />
-        <input
-          placeholder="Password"
-          type="password"
+        <PasswordInput
+          placeholder="Password" autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required

@@ -1,5 +1,6 @@
 "use client";
 
+import PasswordInput from "@/components/password-input";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -85,15 +86,13 @@ export default function ResetPasswordPage() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <input
-            type="password"
+          <PasswordInput autoComplete="new-password"
             placeholder="New password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             minLength={6}
           />
-          <input
-            type="password"
+          <PasswordInput autoComplete="new-password"
             placeholder="Confirm new password"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}

@@ -1,5 +1,6 @@
 "use client";
 
+import PasswordInput from "@/components/password-input";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -91,7 +92,7 @@ export default function SignupForm() {
       <form onSubmit={handleSignup} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <input placeholder="Full name" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
         <input placeholder="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <input placeholder="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+        <PasswordInput placeholder="Password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
 
         <SchoolPicker onChange={setPickerValue} />
 
