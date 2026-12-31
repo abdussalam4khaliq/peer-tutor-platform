@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import AppHeader from "@/components/app-header";
+import DepartmentPicker from "./department-picker";
 import ActionButton from "@/components/action-button";
 
 export default async function AdminStructureRequestsPage() {
@@ -33,7 +34,9 @@ export default async function AdminStructureRequestsPage() {
 
   const departmentOptions = (departments || []).map((d) => ({
     id: d.id,
-    label: `${d.faculty?.school?.name || "?"} › ${d.faculty?.name || "?"} › ${d.name}`,
+    school: d.faculty?.school?.name || "?",
+    faculty: d.faculty?.name || "?",
+    name: d.name,
   }));
 
   const pending = (requests || []).filter((r) => r.status === "pending");
@@ -81,12 +84,7 @@ export default async function AdminStructureRequestsPage() {
 
           <form action={fulfill} className="action-row" style={{ marginBottom: 8 }}>
             <input type="hidden" name="requestId" value={r.id} />
-            <select name="departmentId" style={{ flex: 1, minWidth: 200 }}>
-              <option value="">Select the matching department...</option>
-              {departmentOptions.map((d) => (
-                <option key={d.id} value={d.id}>{d.label}</option>
-              ))}
-            </select>
+            <DepartmentPicker departments={departmentOptions} />
             <ActionButton pendingLabel="Linking...">Fulfill</ActionButton>
           </form>
 
