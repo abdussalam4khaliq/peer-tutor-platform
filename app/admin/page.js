@@ -104,6 +104,7 @@ export default async function AdminPage() {
         <Card href="/admin/tasks" title="Reward tasks" text="Timed tasks that earn students premium days." />
         <Card href="/admin/shared-courses" title="Shared courses" text="Match the same course across schools." />
         <Card href="/admin/past-papers" title="Past papers" text="Approve uploaded past questions." />
+        <Card href="/admin/videos" title="Video guides" text="Add how-to videos to the Help page." />
         <Card href="/admin/emails" title="Email students" text="Write to everyone who has an account." />
         <Card href="/admin/bug-reports" title="Bug reports" text="Bugs and requests from users." badge={n(bugs, "open")} />
       </div>
