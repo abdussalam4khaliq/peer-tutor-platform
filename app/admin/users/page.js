@@ -140,7 +140,7 @@ export default async function AdminUsersPage({ searchParams }) {
       {(results || []).map((r) => (
         <a
           key={r.id}
-          href={`/admin/users?${q ? `q=${encodeURIComponent(q)}&` : ""}id=${r.id}`}
+          href={`/admin/users?${q ? `q=${encodeURIComponent(q)}&` : ""}id=${r.id}#student`}
           className="card"
           style={{ display: "block", textDecoration: "none", color: "inherit", borderColor: r.id === selectedId ? "var(--moss, green)" : undefined }}
         >
@@ -160,7 +160,7 @@ export default async function AdminUsersPage({ searchParams }) {
 
       {detail && (
         <>
-          <h2>{detail.person.full_name || "Unnamed"}</h2>
+          <h2 id="student" style={{ scrollMarginTop: 90 }}>{detail.person.full_name || "Unnamed"}</h2>
           <ReferralList profileId={detail.person.id} />
           <div className="card">
             <div className="field-row">

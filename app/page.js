@@ -21,10 +21,10 @@ export default function Home() {
         <div className="wrap hero__grid">
           <div>
             <h1>
-              Learn from the <span className="hero__mark">coursemate</span> who already aced it.
+              Walk into your next test <span className="hero__mark">prepared</span>.
             </h1>
             <p className="lede">
-              Coursemate turns lecture notes shared by students at your school into organised topics, tests and flashcards.
+              Coursemate turns your school&apos;s lecture notes into short topics, practice tests and a study plan.
             </p>
             <div className="hero__actions">
               <a className="btn-primary" href="/signup">Create a free account</a>
@@ -59,57 +59,44 @@ export default function Home() {
 
       <section className="section" id="how-it-works">
         <div className="wrap">
-          <h2>How Coursemate works</h2>
-          <p className="section-lede">Share notes, study them, and check what you have understood.</p>
-
+          <h2>Three steps to ready</h2>
+          <p className="section-lede">Start with one course.</p>
           <div className="steps-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
-            <div className="step">
-              <span className="step__num">1</span>
-              <div>
-                <p className="step__title">Find your course</p>
-                <p className="step__body">Open a course at your school, or add it with the code your school uses.</p>
+            {[
+              ["Add your notes", "Open your course, then upload a PDF or photos. They become topics for you and your schoolmates."],
+              ["Practise", "Take topic tests with corrections and revise with flashcards."],
+              ["Follow your plan", "Set your exam date and see what to study each day."],
+            ].map(([title, body], i) => (
+              <div className="step" key={title}>
+                <span className="step__num">{i + 1}</span>
+                <div>
+                  <p className="step__title">{title}</p>
+                  <p className="step__body">{body}</p>
+                </div>
               </div>
-            </div>
-            <div className="step">
-              <span className="step__num">2</span>
-              <div>
-                <p className="step__title">Read or upload notes</p>
-                <p className="step__body">Upload a PDF or photos of your notes and they are turned into topics for your schoolmates.</p>
-              </div>
-            </div>
-            <div className="step">
-              <span className="step__num">3</span>
-              <div>
-                <p className="step__title">Test yourself</p>
-                <p className="step__body">Take topic tests with corrections, revise with flashcards and plan your study.</p>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       </section>
 
       <section className="section" id="why">
         <div className="wrap">
-          <h2>Why it's different</h2>
-          <p className="section-lede">Coursemate isn't a general notes-sharing site. A few things are deliberate.</p>
-
+          <h2>More ways to prepare</h2>
+          <p className="section-lede">Use what helps you. Some features need Premium.</p>
           <div className="feature-list">
-            <div className="feature">
-              <p className="feature__title">Built around your school</p>
-              <p className="feature__body">You see the courses and notes from your own school.</p>
-            </div>
-            <div className="feature">
-              <p className="feature__title">Earn premium days</p>
-              <p className="feature__body">Each upload that adds something new earns you days of premium features.</p>
-            </div>
-            <div className="feature">
-              <p className="feature__title">Free to start</p>
-              <p className="feature__body">Read your school’s notes and take each topic test once at no cost.</p>
-            </div>
-            <div className="feature">
-              <p className="feature__title">Premium, one course at a time</p>
-              <p className="feature__body">Pay only for the courses you want: unlimited test retakes, AI review of your mistakes and more uploads.</p>
-            </div>
+            {[
+              ["Mock exams and past questions", "Practise against the clock, and work through past papers shared at your school."],
+              ["Study groups", "Group tests, a private scoreboard and short voice notes with friends."],
+              ["Forums", "Ask your coursemates, and see what students at other schools are asking."],
+              ["Universal course notes", "Premium: one course, combined from notes at several schools."],
+              ["Earn premium days", "Upload new material, finish tasks or invite friends who subscribe."],
+              ["Free to start", "Read your school’s notes and take each topic test once at no cost."],
+            ].map(([title, body]) => (
+              <div className="feature" key={title}>
+                <p className="feature__title">{title}</p>
+                <p className="feature__body">{body}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -130,7 +117,7 @@ export default function Home() {
       </section>
 
       <section className="wrap footer-cta">
-        <h2>Find your course. Start free.</h2>
+        <h2>Tests are coming. Start free.</h2>
         <div className="hero__actions">
           <a className="btn-primary" href="/signup">Create a free account</a>
         </div>
