@@ -21,6 +21,7 @@ function buildNav(profile) {
       { href: "/premium", label: "Premium" },
       { href: "/progress", label: "My progress" },
       { href: "/cgpa", label: "CGPA" },
+      { href: "/calendar", label: "Calendar" },
       { href: "/help", label: "Help" },
       {
         label: "Compete",
