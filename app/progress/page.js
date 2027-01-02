@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import AppHeader from "@/components/app-header";
 import { formatPoints } from "@/lib/format";
+import PageGuide from "@/components/page-guide";
 
 export const metadata = { title: "My progress | Coursemate" };
 
@@ -135,6 +136,7 @@ export default async function ProgressPage() {
     <main className="app-container app-container--wide">
       <AppHeader profile={profile} />
       <h1>My progress</h1>
+      <PageGuide page="progress" />
 
       <div className="stat-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12 }}>
         <div className="stat-tile">

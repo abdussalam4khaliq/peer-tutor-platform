@@ -28,6 +28,7 @@ export default function NavMenu() {
       <nav className="nav__links nav__links--desktop">
         <a href="#how-it-works">How it works</a>
         <a href="#why">Why Coursemate</a>
+        <a href="/help">Video guides</a>
         <a href="/login">Log in</a>
       </nav>
       <a className="nav__cta nav__cta--desktop" href="/signup">Sign up</a>
@@ -36,6 +37,7 @@ export default function NavMenu() {
         <div className="nav__drawer">
           <a href="#how-it-works" onClick={() => setOpen(false)}>How it works</a>
           <a href="#why" onClick={() => setOpen(false)}>Why Coursemate</a>
+          <a href="/help" onClick={() => setOpen(false)}>Video guides</a>
           <a href="/login" onClick={() => setOpen(false)}>Log in</a>
           <a className="nav__cta" href="/signup" onClick={() => setOpen(false)}>Sign up</a>
         </div>

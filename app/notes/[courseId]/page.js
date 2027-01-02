@@ -13,6 +13,7 @@ import DeleteUploadButton from "./delete-upload-button";
 import ReportButton from "./report-button";
 import AutoRefresh from "../auto-refresh";
 import { STATUS_LABEL, STATUS_BADGE, isBusy } from "../status";
+import PageGuide from "@/components/page-guide";
 
 export default async function SchoolCourseNotesPage({ params, searchParams }) {
   // Next 15+/16: params and searchParams are promises
@@ -186,6 +187,7 @@ export default async function SchoolCourseNotesPage({ params, searchParams }) {
       <h1>
         {course.code} — {course.title}
       </h1>
+      <PageGuide page="course" />
       <p><a className="btn-secondary" href={`/notes/${course.id}/forum`}>Course forum</a>{" "}
         <a className="btn-secondary" href={`/notes/${course.id}/mock`}>Mock exam</a>{" "}
         {course.global_course_id && <a className="btn-secondary" href={`/notes/${course.id}/universal`}>All-schools forum</a>}{" "}

@@ -6,6 +6,7 @@ import NewCourseForm from "./new-course-form";
 import AutoRefresh from "./auto-refresh";
 import { formatDate } from "@/lib/format";
 import { STATUS_LABEL, STATUS_BADGE, isBusy } from "./status";
+import PageGuide from "@/components/page-guide";
 
 export const metadata = { title: "School notes | Coursemate" };
 
@@ -27,6 +28,7 @@ export default async function NotesPage() {
       <main className="app-container app-container--narrow">
         <AppHeader profile={profile} />
         <h1>School notes</h1>
+        <PageGuide page="notes" />
         <p>
           Your account needs a department set before you can use school notes.{" "}
           <a href="/set-department">Choose your department</a>
@@ -75,6 +77,7 @@ export default async function NotesPage() {
       <AutoRefresh active={busy} />
 
       <h1>School notes</h1>
+      <PageGuide page="notes" />
       <p className="lede-sm">
         Notes built from what students at <strong>{school?.name || "your school"}</strong> have uploaded. Add photos
         or a PDF of your lecture notes and they are merged into one set of notes per course.

@@ -128,6 +128,7 @@ export default function Home() {
           <a href="/login">Log in</a>
           <a href="/signup">Sign up</a>
           <a href="#how-it-works">How it works</a>
+          <a href="/help">Video guides</a>
           <a href="/terms">Terms</a>
           <a href="/privacy">Privacy</a>
           <a href={SUPPORT_MAILTO}>Contact</a>

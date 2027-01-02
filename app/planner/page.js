@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import AppHeader from "@/components/app-header";
 import PlanForm from "./plan-form";
 import { TaskRow, PlanActions } from "./plan-controls";
+import PageGuide from "@/components/page-guide";
 
 export const metadata = { title: "Study planner | Coursemate" };
 
@@ -78,6 +79,7 @@ export default async function PlannerPage() {
     <main className="app-container app-container--narrow">
       <AppHeader profile={profile} />
       <h1>Study planner</h1>
+      <PageGuide page="planner" />
       <p className="lede-sm">
         Tell us your exam date and how much time you have. We plan which topic to study each day, when to test yourself,
         and when to revise, putting the topics you find hardest first.

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import PageGuide from "@/components/page-guide";
 
 export default function GroupsPage() {
   const [groups, setGroups] = useState([]);
@@ -30,6 +31,7 @@ export default function GroupsPage() {
   return (
     <>
       <h1>Study groups</h1>
+      <PageGuide page="groups" />
       <p className="lede-sm">Small groups of up to 10 coursemates who test, track and push each other.</p>
       {error && <p role="alert">{error}</p>}
       {groups.map((g) => (

@@ -6,6 +6,7 @@ import AppHeader from "@/components/app-header";
 import ReferralShare from "@/components/referral-share";
 import { formatDate, formatPoints } from "@/lib/format";
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/lib/site";
+import PageGuide from "@/components/page-guide";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -35,6 +36,7 @@ export default async function DashboardPage() {
       <main className="app-container app-container--narrow">
         <AppHeader profile={profile} />
         <h1>Welcome, {profile.full_name}</h1>
+        <PageGuide page="dashboard" />
         {pendingRequest?.status === "pending" && (
           <p>
             We&apos;re setting up <strong>{pendingRequest.requested_school}</strong> ({pendingRequest.requested_faculty} — {pendingRequest.requested_department}) for you.
@@ -140,6 +142,7 @@ export default async function DashboardPage() {
         <div>
           <p className="dash-hero__eyebrow">{profile.school}</p>
           <h1 className="dash-hero__title">{greeting}, {firstName}</h1>
+          <PageGuide page="dashboard" />
           <p className="dash-hero__sub">
             {isAdmin
               ? "Here's your admin overview."

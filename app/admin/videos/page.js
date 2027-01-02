@@ -4,8 +4,20 @@ import { createClient } from "@/lib/supabase/server";
 import { extractYouTubeId } from "@/lib/youtube";
 import PageShell from "@/components/page-shell";
 import ActionButton from "@/components/action-button";
+import { GUIDE_PAGES } from "@/lib/guide-pages";
 
 export const metadata = { title: "Video guides | Coursemate" };
+
+function PageSelect({ value }) {
+  return (
+    <label>Also show on
+      <select name="page" defaultValue={value || ""}>
+        <option value="">Help page only</option>
+        {GUIDE_PAGES.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+      </select>
+    </label>
+  );
+}
 
 // row level security lets only admins write to help_videos
 function done(error) {
@@ -23,6 +35,7 @@ async function add(formData) {
   const { error } = await supabase.from("help_videos").insert({
     title: String(formData.get("title")).trim(),
     youtube_id,
+    page: formData.get("page") || null,
     position: Number(formData.get("position")) || 0,
   });
   done(error?.message);
@@ -33,7 +46,7 @@ async function save(formData) {
   const supabase = await createClient();
   const { error } = await supabase
     .from("help_videos")
-    .update({ title: String(formData.get("title")).trim(), position: Number(formData.get("position")) || 0 })
+    .update({ title: String(formData.get("title")).trim(), position: Number(formData.get("position")) || 0, page: formData.get("page") || null })
     .eq("id", formData.get("id"));
   done(error?.message);
 }
@@ -55,12 +68,13 @@ export default async function VideosPage({ searchParams }) {
   return (
     <PageShell>
       <h1>Video guides</h1>
-      <p className="lede-sm">These appear on the Help page. Lower order numbers show first.</p>
+      <p className="lede-sm">All videos appear on the Help page. Lower order numbers show first.</p>
       {error && <p role="alert">{error}</p>}
       <form action={add} className="card">
         <label>YouTube link <input name="url" required /></label>
         <label>Title <input name="title" required minLength={3} maxLength={120} /></label>
         <label>Order <input name="position" type="number" defaultValue={(videos?.length || 0) + 1} /></label>
+        <PageSelect />
         <ActionButton>Add video</ActionButton>
       </form>
       {(videos || []).map((v) => (
@@ -69,6 +83,7 @@ export default async function VideosPage({ searchParams }) {
             <input type="hidden" name="id" value={v.id} />
             <label>Title <input name="title" required minLength={3} maxLength={120} defaultValue={v.title} /></label>
             <label>Order <input name="position" type="number" defaultValue={v.position} /></label>
+            <PageSelect value={v.page} />
             <ActionButton>Save</ActionButton>
           </form>
           <form action={remove} className="action-row">

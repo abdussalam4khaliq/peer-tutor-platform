@@ -5,6 +5,7 @@ import { formatDate } from "@/lib/format";
 import PlanPicker from "./plan-picker";
 import ReferralShare from "@/components/referral-share";
 import { OwnedPassControls, LeaveGroupButton } from "./manage-pass";
+import PageGuide from "@/components/page-guide";
 
 export const metadata = { title: "Premium | Coursemate" };
 
@@ -40,6 +41,7 @@ export default async function PremiumPage({ searchParams }) {
     <main className="app-container app-container--narrow">
       <AppHeader profile={profile} />
       <h1>Premium</h1>
+      <PageGuide page="premium" />
       <p className="lede-sm">
         Premium is per course. It unlocks unlimited test retakes with fresh questions, a personal AI review of your
         mistakes, and a bigger monthly upload limit for each course you pay for.

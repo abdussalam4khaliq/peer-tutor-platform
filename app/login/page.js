@@ -4,6 +4,7 @@ import PasswordInput from "@/components/password-input";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import PageGuide from "@/components/page-guide";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -42,6 +43,7 @@ export default function LoginPage() {
   return (
     <main className="app-container app-container--narrow">
       <h1>Log in</h1>
+      <PageGuide page="login" />
 
       <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <input

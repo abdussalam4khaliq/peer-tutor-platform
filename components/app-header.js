@@ -20,6 +20,7 @@ function buildNav(profile) {
       { href: "/groups", label: "Study groups" },
       { href: "/premium", label: "Premium" },
       { href: "/progress", label: "My progress" },
+      { href: "/help", label: "Help" },
       {
         label: "Compete",
         children: [
@@ -39,7 +40,6 @@ function buildNav(profile) {
 
   const account = [
     { href: "/profile", label: "Profile" },
-    { href: "/help", label: "Help" },
     { href: "/report", label: "Report a user" },
     { href: "/report-bug", label: "Report a bug" },
     { href: SUPPORT_MAILTO, label: "Contact support" },

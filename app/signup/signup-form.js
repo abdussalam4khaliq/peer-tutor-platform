@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import SchoolPicker from "@/components/school-picker";
 import { posthog } from "@/lib/posthog";
 import Modal from "@/components/modal";
+import PageGuide from "@/components/page-guide";
 
 export default function SignupForm() {
   const router = useRouter();
@@ -88,6 +89,7 @@ export default function SignupForm() {
   return (
     <main className="app-container app-container--narrow">
       <h1>Sign up</h1>
+      <PageGuide page="signup" />
 
       <form onSubmit={handleSignup} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <input placeholder="Full name" value={fullName} onChange={(e) => setFullName(e.target.value)} required />

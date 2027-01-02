@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import AppHeader from "@/components/app-header";
 import ProfileForm from "./profile-form";
+import PageGuide from "@/components/page-guide";
 
 export default async function ProfilePage() {
   const supabase = await createClient();
@@ -22,6 +23,7 @@ export default async function ProfilePage() {
     <main className="app-container app-container--narrow">
       <AppHeader profile={profile} />
       <h1>Your profile</h1>
+      <PageGuide page="profile" />
 
       <div className="card">
         <div className="field-row">
