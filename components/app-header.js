@@ -20,6 +20,7 @@ function buildNav(profile) {
       { href: "/groups", label: "Study groups" },
       { href: "/premium", label: "Premium" },
       { href: "/progress", label: "My progress" },
+      { href: "/cgpa", label: "CGPA" },
       { href: "/help", label: "Help" },
       {
         label: "Compete",
